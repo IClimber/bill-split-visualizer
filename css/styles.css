@@ -1,0 +1,135 @@
+/* ---------- Теми ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-muted: #f2f4f7;
+  --text: #182230;
+  --text-strong: #344054;
+  --muted: #667085;
+  --border: #e4e7ec;
+  --border-soft: #f0f1f3;
+  --input-border: #d0d5dd;
+  --primary: #3157d5;
+  --primary-text: #ffffff;
+  --focus: #dbe4ff;
+  --danger: #c43232;
+  --badge-bg: #eef2f6;
+  --expense-bg: #fff3e8;
+  --expense-text: #a34b08;
+  --repayment-bg: #eaf7f1;
+  --repayment-text: #087a55;
+  --shadow: 0 2px 8px #18223008;
+}
+
+/* Темна палітра. Атрибут data-theme завжди виставляє js/theme.js (ще до першого рендеру):
+   "dark" — якщо обрано явно або якщо в режимі «Авто» системна тема темна. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f141c;
+  --surface: #171e29;
+  --surface-muted: #222b38;
+  --text: #e6eaf0;
+  --text-strong: #cfd6e0;
+  --muted: #98a2b3;
+  --border: #2a3441;
+  --border-soft: #232c38;
+  --input-border: #3a4554;
+  --primary: #5b7cf0;
+  --primary-text: #ffffff;
+  --focus: #2c3f80;
+  --danger: #f07070;
+  --badge-bg: #273140;
+  --expense-bg: #3a2614;
+  --expense-text: #f3a766;
+  --repayment-bg: #133227;
+  --repayment-text: #5fd3a6;
+  --shadow: 0 2px 8px #00000040;
+}
+
+/* ---------- Базові стилі ---------- */
+:root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app { max-width: 1000px; margin: auto; padding: 32px 18px 60px; }
+h1 { margin: 0 0 6px; font-size: 30px; }
+h2 { font-size: 18px; margin: 0 0 15px; }
+h3 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--muted); margin: 0 0 24px; }
+
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.transactions-panel { margin-top: 18px; }
+/* Панель над формою: хто в групі (зліва) і дії над усією групою (справа) */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 18px; margin-bottom: 18px; }
+.group-summary { margin: 0; }
+.toolbar-actions { display: flex; gap: 8px; }
+.list.steps li { display: block; } /* «Іра → Вова: 23.33» одним рядком, без розтягування на всю ширину */
+.setup { max-width: 440px; margin: 24px auto 0; }
+.wide { width: 100%; margin-top: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 18px; box-shadow: var(--shadow); }
+
+label, .label { display: block; font-size: 13px; font-weight: 650; margin: 0 0 6px; color: var(--text-strong); }
+input, select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+input:focus, select:focus { outline: 2px solid var(--focus); border-color: var(--primary); }
+.field { margin-bottom: 12px; }
+.row { display: flex; gap: 8px; align-items: flex-start; }
+.row > * { flex: 1; }
+.row .fit { flex: 0 0 auto; }
+
+button { border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.primary { background: var(--primary); color: var(--primary-text); }
+.secondary { background: var(--surface-muted); color: var(--text-strong); }
+.danger { background: transparent; color: var(--danger); padding: 4px 8px; font-size: 19px; }
+
+ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-soft); }
+.empty, .muted { color: var(--muted); font-size: 13px; }
+.divider { border: 0; border-top: 1px solid var(--border); margin: 15px 0; }
+.divider.strong { border-top: 2px solid var(--input-border); margin: 18px 0; } /* розділяє підрозділи в одній панелі */
+.share-list { border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; margin: 10px 0; }
+.share-list li { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+
+.badge { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 3px 8px; background: var(--badge-bg); }
+.expense { background: var(--expense-bg); color: var(--expense-text); }
+.repayment { background: var(--repayment-bg); color: var(--repayment-text); }
+
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* ---------- Вибір платника: радіо у вигляді кнопок ---------- */
+.choice-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { margin: 0; font-size: 14px; font-weight: 650; color: inherit; }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.choice span { display: inline-block; padding: 10px 14px; border-radius: 8px; cursor: pointer; background: var(--surface-muted); color: var(--text-strong); user-select: none; }
+.choice input:checked + span { background: var(--primary); color: var(--primary-text); }
+.choice input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Кнопки-учасники в одну колонку на всю ширину («Від кого», «Кому», частки) */
+.choice-group.column { flex-direction: column; }
+.choice-group.column .choice span, .share-row .choice span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Частки: учасник-перемикач + поле суми, в одну колонку ---------- */
+.share-list li.share-row { align-items: center; gap: 8px; }
+.share-row .choice { flex: 1; min-width: 0; }
+.share-row input[data-share] { flex: 0 0 120px; width: 120px; padding: 8px 10px; }
+input:disabled, button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Помилки валідації: поле підсвічується, текст — під ним ---------- */
+.error { color: var(--danger); font-size: 13px; margin: 6px 0 0; }
+input[aria-invalid="true"], select[aria-invalid="true"], .share-list[aria-invalid="true"] { border-color: var(--danger); }
+input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-color: color-mix(in srgb, var(--danger) 35%, transparent); border-color: var(--danger); }
+.choice-group[aria-invalid="true"] .choice span { box-shadow: inset 0 0 0 1px var(--danger); }
+
+/* ---------- Перемикач теми ---------- */
+.theme-switch { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; }
+.theme-switch button { background: transparent; color: var(--muted); padding: 6px 10px; font-size: 13px; border-radius: 7px; }
+.theme-switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+@media (max-width: 700px) {
+  .grid { grid-template-columns: 1fr; }
+  .app { padding-top: 22px; }
+  .row { flex-wrap: wrap; }
+  .row > * { flex: 1 1 120px; }
+}

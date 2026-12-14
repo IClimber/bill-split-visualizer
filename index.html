@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Bill Split Visualizer</title>
+<link rel="stylesheet" href="css/styles.css">
+<!-- Тема підключається синхронно в <head>, щоб не було «мигання» світлої теми -->
+<script src="js/theme.js"></script>
+<script src="js/logic.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <div>
+      <h1>Bill Split Visualizer</h1>
+      <p class="sub">Облік спільних витрат і покроковий розрахунок боргів.</p>
+    </div>
+    <div class="theme-switch" role="group" aria-label="Тема оформлення">
+      <button type="button" data-theme-option="system" aria-pressed="true" title="Як у системі">Авто</button>
+      <button type="button" data-theme-option="light" aria-pressed="false">Світла</button>
+      <button type="button" data-theme-option="dark" aria-pressed="false">Темна</button>
+    </div>
+  </header>
+
+  <!-- Крок 1: учасники -->
+  <section id="setup" class="panel setup">
+    <h2>Учасники</h2>
+    <p class="muted">Додайте всіх, хто ділить витрати.</p>
+    <form id="userForm" class="row">
+      <input id="userName" placeholder="Ім’я учасника" aria-label="Ім’я учасника" autocomplete="off" autofocus
+        data-field="userName" aria-describedby="userNameError">
+      <button class="primary fit">Додати</button>
+    </form>
+    <p id="userNameError" class="error" hidden></p>
+    <ul id="usersList" class="list" data-field="users" aria-describedby="usersError"></ul>
+    <p id="usersError" class="error" hidden></p>
+    <button id="start" class="primary wide" type="button">Почати</button>
+    <p id="startHint" class="note"></p>
+  </section>
+
+  <!-- Крок 2: транзакції й розрахунок -->
+  <div id="main" hidden>
+    <!-- Хто в групі й дії над усією групою -->
+    <section class="panel toolbar">
+      <p class="group-summary"><span class="muted">Учасники:</span> <span id="groupMembers"></span></p>
+      <div class="toolbar-actions">
+        <button id="editUsers" class="secondary" type="button">Змінити</button>
+        <button id="clearAll" class="secondary" type="button">Очистити все</button>
+      </div>
+    </section>
+    <div class="grid">
+      <section class="panel">
+        <h2>Нова транзакція</h2>
+        <!-- Справжня форма: Enter у будь-якому текстовому полі = «Додати транзакцію» -->
+        <form id="transactionForm" novalidate>
+          <div class="field"><span id="typeLabel" class="label">Тип</span>
+            <div id="type" class="choice-group" role="radiogroup" aria-labelledby="typeLabel">
+              <label class="choice"><input type="radio" name="type" value="expense" checked><span>Витрата</span></label>
+              <label class="choice"><input type="radio" name="type" value="repayment"><span>Повернення боргу</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="title">Назва</label><input id="title" placeholder="Наприклад: Продукти"></div>
+            <div class="field"><label for="amount">Сума</label><input id="amount" data-amount inputmode="decimal" autocomplete="off" placeholder="0.00"
+              data-field="amount" aria-describedby="amountError"><p id="amountError" class="error" hidden></p></div>
+          </div>
+          <div id="expenseFields">
+            <div class="field"><span id="payerLabel" class="label">Хто оплатив</span>
+              <div id="payer" class="choice-group" role="radiogroup" aria-labelledby="payerLabel" data-field="payer" aria-describedby="payerError"></div>
+              <p id="payerError" class="error" hidden></p>
+            </div>
+            <span id="sharesLabel" class="label">Частки учасників</span>
+            <ul id="sharesList" class="share-list" aria-labelledby="sharesLabel" data-field="shares" aria-describedby="sharesError"></ul>
+            <p id="sharesError" class="error" hidden></p>
+            <div id="shareTotal" class="muted"></div>
+            <p class="note">Введена сума ділиться порівну між увімкненими учасниками; натисніть на учасника, щоб вимкнути його з витрати.
+              Змінена вручну частка лишається, а решта суми ділиться між іншими.
+              Або залиште суму порожньою й впишіть частки — сума порахується сама.</p>
+          </div>
+          <div id="repaymentFields" hidden>
+            <div class="row">
+              <div class="field"><span id="fromLabel" class="label">Від кого</span>
+                <div id="fromUser" class="choice-group column" role="radiogroup" aria-labelledby="fromLabel" data-field="from" aria-describedby="fromError"></div>
+                <p id="fromError" class="error" hidden></p>
+              </div>
+              <div class="field"><span id="toLabel" class="label">Кому</span>
+                <div id="toUser" class="choice-group column" role="radiogroup" aria-labelledby="toLabel" data-field="to" aria-describedby="toError"></div>
+                <p id="toError" class="error" hidden></p>
+              </div>
+            </div>
+          </div>
+          <button id="addTransaction" class="primary">Додати транзакцію</button>
+        </form>
+      </section>
+      <!-- Остаточні кроки погашення після всіх транзакцій -->
+      <section id="settlement" class="panel" aria-live="polite">
+        <h2>Кроки погашення</h2>
+        <ul id="finalSteps" class="list steps"></ul>
+        <hr class="divider strong">
+        <h3>Витрачено кожним учасником</h3>
+        <ul id="spentList" class="list"></ul>
+        <p class="note">Враховуються частки витрат. Повернення боргу не змінює суму витрат.</p>
+      </section>
+    </div>
+    <section class="panel transactions-panel">
+      <h2>Транзакції</h2>
+      <ul id="transactionsList" class="list"></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

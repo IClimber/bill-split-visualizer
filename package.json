@@ -1,0 +1,14 @@
+{
+  "name": "bill-split-visualizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Облік спільних витрат і розрахунок, хто кому скільки винен",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
