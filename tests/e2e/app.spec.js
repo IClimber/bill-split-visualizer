@@ -67,7 +67,7 @@ test("повний сценарій: учасники, витрата, пове�
   await expect(repayment.locator(".chip")).toHaveText(["Петро", "Оля"]); // хто повертає → кому
   await expect(repayment.locator(".chip.payer")).toHaveText("Петро");
   // розділ «Кроки погашення» — остаточні кроки після останньої транзакції
-  await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Оля: 10.00"]);
+  await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Оля 10.00"]);
   // «Витрачено кожним учасником» — у розділі «Кроки погашення», під кроками
   await expect(page.locator("#settlement")).toContainText("Витрачено кожним учасником");
   await expect(page.locator("#spentList li")).toHaveText([/Оля\s*10\.00/, /Петро\s*10\.00/, /Іра\s*10\.00/]);
@@ -79,7 +79,7 @@ test("«Кроки погашення» видно одразу після «П�
   await expect(page.locator("#finalSteps li")).toHaveText(["Ніхто нікому не винен."]);
   await expect(page.locator("#spentList li")).toHaveText([/A\s*0\.00/, /B\s*0\.00/]);
   await addExpense(page, { title: "t", amount: 5, payer: "A", shares: [["B", 5]] });
-  await expect(page.locator("#finalSteps li")).toHaveText(["B → A: 5.00"]);
+  await expect(page.locator("#finalSteps li")).toHaveText(["B → A 5.00"]);
   await page.locator("#transactionsList [data-transaction]").click();
   await expect(page.locator("#finalSteps li")).toHaveText(["Ніхто нікому не винен."]);
 });
@@ -136,6 +136,31 @@ test("частки: «Усі» вмикає/вимикає всіх; нова в
   await expect(all).toHaveAttribute("aria-checked", "true");
 });
 
+test("спільний бюджет: позначені галочками об’єднуються в пару, у кроках погашення пара — одна людина", async ({ page }) => {
+  for (const n of ["Юра", "Іра", "Андрій", "Оля"]) await addUser(page, n);
+  const pick = name => page.locator("#usersList .select-row").filter({ hasText: name }).locator("label");
+  await pick("Юра").click();
+  await expect(page.locator("#mergeBar")).toBeHidden(); // позначено лише одного
+  await pick("Іра").click();
+  await page.click("#mergeBudget");
+  await expect(page.locator("#usersList .pair-member")).toHaveText(["Юра", "Іра"]);
+  await page.click("#start");
+  await expect(page.locator("#groupMembers .chip-pair .chip")).toHaveText(["Юра", "Іра"]);
+
+  // Андрій заплатив 300.00 на чотирьох по 75.00: Юра −75 і Іра −75 → пара −150; Оля −75
+  await addExpense(page, { title: "Вечеря", amount: 300, payer: "Андрій", shares: [["Юра", 75], ["Іра", 75], ["Андрій", 75], ["Оля", 75]] });
+  await expect(page.locator("#finalSteps li")).toHaveText(["Юра + Іра → Андрій 150.00", "Оля → Андрій 75.00"]);
+  // Юра заплатив 100.00 за себе й Іру — всередині пари, кроки не змінюються
+  await addExpense(page, { title: "Таксі", amount: 100, payer: "Юра", shares: [["Юра", 50], ["Іра", 50]] });
+  await expect(page.locator("#finalSteps li")).toHaveText(["Юра + Іра → Андрій 150.00", "Оля → Андрій 75.00"]);
+
+  // «Роз’єднати» — знову окремо: Юра −75 (вечеря) +100 −50 (таксі) = −25, Іра −75 −50 = −125, Оля −75 → Андрію 225
+  await page.click("#editUsers");
+  await page.click("#usersList [data-unlink]");
+  await page.click("#start");
+  await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Андрій 125.00", "Оля → Андрій 75.00", "Юра → Андрій 25.00"]);
+});
+
 test("редагування: олівець заповнює форму, «Зберегти зміни» замінює транзакцію на тому ж місці", async ({ page }) => {
   await startWith(page, ["Юра", "Вова", "Іра"]);
   await page.fill("#amount", "200");
@@ -164,7 +189,7 @@ test("редагування: олівець заповнює форму, «Зб
   await expect(first.locator(".chip:not(.payer)")).toHaveText(["Юра 125.00", "Вова 50.00", "Іра 125.00"]);
   await expect(page.locator("#formTitle")).toHaveText("Нова транзакція");
   // Юра заплатив 300, його частка 125 (+175); Вова заплатив 30, частки 50 + 15 (−35); Іра −125; Юра в таксі −15 → +160
-  await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Юра: 125.00", "Вова → Юра: 35.00"]);
+  await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Юра 125.00", "Вова → Юра 35.00"]);
 });
 
 test("редагування: «Скасувати» повертає порожню форму, транзакція не змінюється", async ({ page }) => {

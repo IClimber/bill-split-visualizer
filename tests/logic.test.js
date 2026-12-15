@@ -276,6 +276,49 @@ test("сума всіх балансів завжди 0", () => {
   assert.equal(Object.values(balance).reduce((s, v) => s + v, 0), 0);
 });
 
+test("mergeBudgets: пара — як один учасник у кроках погашення", () => {
+  const exp = (payer, amount, shares) => ({ type: "expense", payer, amount, shares });
+  const pair = [["yura", "ira"]];
+  // Андрій заплатив 300.00 на чотирьох по 75.00: Андрій +225, Юра −75, Іра −75, Оля −75.
+  const { balance } = L.calculate([exp("andriy", 30000, { andriy: 7500, yura: 7500, ira: 7500, olya: 7500 })]);
+  // Без пар — троє окремо винні Андрію по 75.00
+  assert.equal(L.settle(balance).length, 3);
+  // Пара Юра + Іра: −75 + −75 = −150 — один переказ замість двох
+  const merged = L.mergeBudgets(balance, pair);
+  assert.deepEqual(merged.balance, { andriy: 22500, yura: -15000, olya: -7500 });
+  assert.deepEqual(merged.members, { yura: ["yura", "ira"] });
+  assert.deepEqual(L.settle(merged.balance), [
+    { from: "yura", to: "andriy", amount: 15000 }, // Юра + Іра → Андрій
+    { from: "olya", to: "andriy", amount: 7500 },
+  ]);
+});
+
+test("mergeBudgets: усередині пари боргів немає, зовнішні — сумуються", () => {
+  const exp = (payer, amount, shares) => ({ type: "expense", payer, amount, shares });
+  const pair = [["yura", "ira"]];
+  // Юра заплатив 100.00 за себе й Іру по 50.00: Юра +50, Іра −50 — без пари Іра винна Юрі, у парі — 0
+  let { balance } = L.calculate([exp("yura", 10000, { yura: 5000, ira: 5000 })]);
+  assert.deepEqual(L.settle(balance), [{ from: "ira", to: "yura", amount: 5000 }]);
+  assert.deepEqual(L.settle(L.mergeBudgets(balance, pair).balance), []);
+  // Юра заплатив 120.00 на трьох по 40.00: Юра +80, Іра −40, Оля −40 → пара +40, Оля −40
+  ({ balance } = L.calculate([exp("yura", 12000, { yura: 4000, ira: 4000, olya: 4000 })]));
+  assert.deepEqual(L.settle(L.mergeBudgets(balance, pair).balance), [{ from: "olya", to: "yura", amount: 4000 }]);
+  // Повернення всередині пари нічого не змінює: Іра повернула Юрі 30.00
+  ({ balance } = L.calculate([exp("yura", 12000, { yura: 4000, ira: 4000, olya: 4000 }), { type: "repayment", from: "ira", to: "yura", amount: 3000 }]));
+  assert.deepEqual(L.mergeBudgets(balance, pair).balance, { yura: 4000, olya: -4000 });
+});
+
+test("mergeBudgets: дві пари й сім’я з трьох; без груп — баланс без змін", () => {
+  const balance = { a: 1000, b: -300, c: -200, d: 500, e: -700, f: -300 };
+  // групи: [a, b] → 700; [c, d, e] → −400; f окремо −300 (сума 0 зберігається)
+  const merged = L.mergeBudgets(balance, [["a", "b"], ["c", "d", "e"]]);
+  assert.deepEqual(merged.balance, { a: 700, c: -400, f: -300 });
+  assert.deepEqual(merged.members, { a: ["a", "b"], c: ["c", "d", "e"] });
+  assert.deepEqual(L.mergeBudgets(balance, []).balance, balance);
+  // член групи без балансу (ще без транзакцій) — група все одно під ключем першого
+  assert.deepEqual(L.mergeBudgets({ x: -500, y: 500 }, [["z", "x"]]).balance, { z: -500, y: 500 });
+});
+
 test("settle: простий випадок", () => {
   assert.deepEqual(L.settle({ a: 2000, b: -1000, c: -1000 }), [
     { from: "b", to: "a", amount: 1000 },

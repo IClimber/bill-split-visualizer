@@ -9,13 +9,14 @@
   // users — єдине джерело даних про учасників. Транзакції й частки зберігають лише id,
   // тож перейменування чи видалення учасника не потребує правок в інших місцях.
   let stage = "setup";   // "setup" — додаємо учасників; "main" — транзакції й розрахунок (та сама сторінка, інший вміст)
-  let users = [];        // [{ id, name }]
+  let users = [];        // [{ id, name, budget? }] — однаковий budget = спільний бюджет (пара, сім’я)
   let transactions = []; // суми в копійках
   // Чернетка часток поточної витрати (спочатку увімкнені всі; далі — як у попередній доданій витраті):
   let excluded = new Set(); // id учасників, вимкнених з цієї витрати
   let lastExcluded = new Set(); // хто був вимкнений у попередній доданій витраті — нова витрата починає з цього
   let shareText = {};       // { userId: "12.50" } — текст у полі частки, як його ввів користувач
   let manual = new Set();   // id учасників, чию частку змінили вручну: при перерозподілі вона лишається
+  let budgetSelection = new Set(); // id учасників, позначених галочками для об’єднання в спільний бюджет
   let editing = null;       // індекс транзакції, яку редагують у формі; null — форма додає нову
 
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
@@ -58,9 +59,24 @@
     return `<span class="tx-line"><span class="muted">Оплатив</span>${chip(t.payer, true)}</span><span class="tx-line">${shares}</span>`;
   }
 
-  /** Рядки «учасник — сума» для кожного учасника (напр. скільки витратив). */
+  /** Групи спільного бюджету — масиви id (по 2+) у порядку списку учасників. */
+  function budgetGroups() {
+    const byBudget = {};
+    for (const u of users) if (u.budget) (byBudget[u.budget] ||= []).push(u.id);
+    return Object.values(byBudget).filter(g => g.length > 1);
+  }
+  const groupOf = id => budgetGroups().find(g => g.includes(id));
+  /** Учасник або спільний бюджет чипом (панель учасників, кроки погашення): пара — один обведений чип «Юра + Іра». */
+  const budgetChipHtml = ids => (ids.length > 1
+    ? `<span class="chip-pair">${ids.map(id => chip(id)).join('<span class="plus"> + </span>')}</span>` : chip(ids[0]));
+
+  /** Рядки «учасник — сума» для кожного учасника (напр. скільки витратив); в останнього члена пари — підсумок спільного бюджету. */
   function amountsHtml(values) {
-    return users.map(u => `<li><span>${nameHtml(u.id)}</span><b>${money(values[u.id] || 0)}</b></li>`).join("");
+    return users.map(u => {
+      const g = groupOf(u.id), total = g && g.at(-1) === u.id
+        ? ` <span class="sub-total">спільний бюджет: ${money(g.reduce((s, id) => s + (values[id] || 0), 0))}</span>` : "";
+      return `<li><span>${nameHtml(u.id)}${total}</span><b>${money(values[u.id] || 0)}</b></li>`;
+    }).join("");
   }
 
   // ---------- Рендер ----------
@@ -72,12 +88,27 @@
   /** Групи кнопок-радіо, де вибирають одного учасника. */
   const USER_RADIO_GROUPS = ["payer", "fromUser", "toUser"];
 
+  /** Список учасників: спершу пари (картка «Спільний бюджет» з «Роз’єднати»), далі решта з галочкою для об’єднання. */
   function renderUsers() {
-    $("usersList").innerHTML = listHtml(users,
-      u => `<li><span>${nameHtml(u.id)}</span>${deleteButtonHtml(`data-user="${u.id}"`, `Видалити ${nameHtml(u.id)}`)}</li>`,
-      '<li class="empty">Додайте першого учасника.</li>');
+    const groups = budgetGroups(), del = id => deleteButtonHtml(`data-user="${id}"`, `Видалити ${nameHtml(id)}`);
+    const singles = users.filter(u => !groupOf(u.id));
+    $("usersList").innerHTML = users.length ? groups.map(g => `<li class="pair"><div class="pair-box">
+        <div class="pair-head"><span>Спільний бюджет</span><button type="button" class="secondary" data-unlink="${g[0]}">Роз’єднати</button></div>
+        ${g.map(id => `<div class="pair-member"><span>${nameHtml(id)}</span>${del(id)}</div>`).join("")}</div></li>`).join("") +
+      singles.map(u => `<li class="select-row"><label class="choice"><input type="checkbox" data-budget-select="${u.id}"${budgetSelection.has(u.id) ? " checked" : ""}>` +
+        `<span>${nameHtml(u.id)}</span></label>${del(u.id)}</li>`).join("")
+      : '<li class="empty">Додайте першого учасника.</li>';
+    renderMergeBar();
     USER_RADIO_GROUPS.forEach(renderUserRadios);
     renderFilterPeople();
+  }
+
+  /** «Об’єднати» — коли позначено 2+; підказка — коли є кого об’єднувати. */
+  function renderMergeBar() {
+    const selected = users.filter(u => budgetSelection.has(u.id)).map(u => u.id);
+    $("mergeBar").hidden = selected.length < 2;
+    $("mergeSelected").innerHTML = `Вибрано: ${selected.map(nameHtml).join(", ")}`;
+    $("mergeHint").hidden = selected.length >= 2 || users.filter(u => !groupOf(u.id)).length < 2;
   }
 
   /** Учасники у фільтрі транзакцій — кнопки-перемикачі, можна кілька; вибір зберігається між перемальовуваннями. */
@@ -177,7 +208,11 @@
     $("start").disabled = Boolean(startError);
     $("start").textContent = transactions.length ? "Продовжити" : "Почати";
     $("startHint").textContent = startError || "";
-    $("groupMembers").innerHTML = users.map(u => chip(u.id)).join("");
+    // пара — один обведений чип «Юра + Іра» на місці першого її члена
+    $("groupMembers").innerHTML = users.map(u => {
+      const g = groupOf(u.id) ?? [u.id];
+      return g[0] === u.id ? budgetChipHtml(g) : "";
+    }).join("");
   }
 
   /** Форма додає нову транзакцію або редагує вибрану (editing): заголовок, текст кнопки, «Скасувати». */
@@ -241,13 +276,34 @@
     update();
   });
 
+  $("usersList").addEventListener("change", e => {
+    const id = e.target.dataset.budgetSelect;
+    if (!id) return;
+    if (e.target.checked) budgetSelection.add(id); else budgetSelection.delete(id);
+    renderMergeBar();
+  });
+
+  $("mergeBudget").addEventListener("click", () => {
+    const budget = uid();
+    users = users.map(u => (budgetSelection.has(u.id) ? { ...u, budget } : u));
+    budgetSelection = new Set();
+    update();
+  });
+
   $("usersList").addEventListener("click", e => {
+    const unlink = e.target.closest("[data-unlink]")?.dataset.unlink;
+    if (unlink) {
+      const budget = users.find(u => u.id === unlink).budget;
+      users = users.map(u => (u.budget === budget ? { id: u.id, name: u.name } : u));
+      return update();
+    }
     const id = e.target.closest("[data-user]")?.dataset.user;
     if (!id) return;
     const blocked = L.isUserInvolved(id, transactions);
     showErrors(SETUP_FIELDS, blocked ? { users: `${users.find(u => u.id === id).name} бере участь у транзакціях — спочатку видаліть їх.` } : {});
     if (blocked) return;
     users = users.filter(u => u.id !== id);
+    budgetSelection.delete(id); // пара, де лишився один, сама перестає бути парою (budgetGroups — від 2)
     excluded.delete(id); lastExcluded.delete(id); manual.delete(id); delete shareText[id];
     splitEnteredAmount();
     update();
@@ -418,8 +474,11 @@
    *  Показується завжди: без транзакцій — «Ніхто нікому не винен» і нулі у витратах. */
   function renderSettlement() {
     const { balance, spent } = L.calculate(transactions);
-    $("finalSteps").innerHTML = listHtml(L.settle(balance),
-      s => `<li>${nameHtml(s.from)} → ${nameHtml(s.to)}: <b>${money(s.amount)}</b></li>`,
+    // спільний бюджет: пара рахується як одна людина — «Юра + Іра → Андрій»
+    const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
+    const who = key => budgetChipHtml(members[key] ?? [key]);
+    $("finalSteps").innerHTML = listHtml(L.settle(merged),
+      s => `<li><span>${who(s.from)} → ${who(s.to)}</span> <b>${money(s.amount)}</b></li>`,
       '<li class="muted">Ніхто нікому не винен.</li>');
     $("spentList").innerHTML = amountsHtml(spent);
   }

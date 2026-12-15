@@ -36,6 +36,10 @@
     </form>
     <p id="userNameError" class="error" hidden></p>
     <ul id="usersList" class="list" data-field="users" aria-describedby="usersError"></ul>
+    <!-- Спільний бюджет: позначені галочками учасники об’єднуються в пару (сім’ю) -->
+    <div id="mergeBar" class="merge-bar" hidden><span id="mergeSelected"></span>
+      <button id="mergeBudget" class="primary" type="button">Об’єднати в спільний бюджет</button></div>
+    <p id="mergeHint" class="note" hidden>Позначте двох (або більше), щоб об’єднати їх у спільний бюджет: у «Кроках погашення» вони рахуються як одна людина.</p>
     <p id="usersError" class="error" hidden></p>
     <button id="start" class="primary wide" type="button">Почати</button>
     <p id="startHint" class="note"></p>

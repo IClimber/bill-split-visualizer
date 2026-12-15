@@ -180,6 +180,20 @@
     return steps;
   }
 
+  /** Спільний бюджет (пара, сім’я): баланси членів групи додаються, і в settle група — один учасник.
+   *  groups — масиви id (по 2+). Ключ групи — id її першого члена; members — { ключ: [id членів] }. */
+  function mergeBudgets(balance, groups) {
+    const keyOf = {}, members = {};
+    for (const g of groups) { members[g[0]] = [...g]; for (const id of g) keyOf[id] = g[0]; }
+    const merged = {};
+    for (const g of groups) merged[g[0]] = 0;
+    for (const [id, cents] of Object.entries(balance)) {
+      const key = keyOf[id] ?? id;
+      merged[key] = (merged[key] || 0) + cents;
+    }
+    return { balance: merged, members };
+  }
+
   /** Розрахунок за всіма транзакціями: кінцевий баланс і скільки кожен витратив (сума його часток у витратах). */
   function calculate(transactions) {
     let balance = {};
@@ -211,6 +225,6 @@
     toCents, isValidAmount, sanitizeAmountInput, formatMoney, escapeHtml,
     sumShares, remainingToSplit, splitEvenly, splitRemainder, findManualShares, resolveExpenseAmount,
     normalizeName, validateUserName, validateStart, ValidationError,
-    createExpense, createRepayment, applyTransaction, settle, calculate, isUserInvolved, matchesFilter,
+    createExpense, createRepayment, applyTransaction, settle, calculate, mergeBudgets, isUserInvolved, matchesFilter,
   };
 });
