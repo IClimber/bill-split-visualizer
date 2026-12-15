@@ -79,6 +79,21 @@
     const split = auto.length ? splitEvenly(rest, auto) : {};
     return Object.fromEntries(ids.map(id => [id, manual.includes(id) ? fixed[id] : split[id]]));
   }
+  /** Для редагування збереженої витрати: які частки вважати ручними, щоб splitRemainder(amount, ids, ручні)
+   *  відтворив shares. Автоматичною беремо найбільшу групу часток, що відрізняються не більше ніж на 1 копійку
+   *  (за рівності — групу з меншою часткою); якщо так не відтворити — кожну частку перебираємо поодинці. */
+  function findManualShares(amount, ids, shares) {
+    const same = (a, b) => ids.every(id => a[id] === b[id]);
+    let best = null;
+    for (const v of [...new Set(ids.map(id => shares[id]))].sort((a, b) => a - b)) {
+      const auto = ids.filter(id => shares[id] === v || shares[id] === v + 1);
+      const manual = ids.filter(id => !auto.includes(id));
+      const fixed = Object.fromEntries(manual.map(id => [id, shares[id]]));
+      if ((!best || auto.length > ids.length - best.length) && same(splitRemainder(amount, ids, fixed), shares)) best = manual;
+    }
+    return best ?? ids.slice(1); // запасний варіант: автоматична лише перша частка — решта суми завжди дорівнює їй
+  }
+
 
   /** Сума витрати: введена користувачем, а якщо поле порожнє (null) — сума часток. */
   function resolveExpenseAmount(entered, shares) {
@@ -185,7 +200,7 @@
 
   return {
     toCents, isValidAmount, sanitizeAmountInput, formatMoney, escapeHtml,
-    sumShares, remainingToSplit, splitEvenly, splitRemainder, resolveExpenseAmount,
+    sumShares, remainingToSplit, splitEvenly, splitRemainder, findManualShares, resolveExpenseAmount,
     normalizeName, validateUserName, validateStart, ValidationError,
     createExpense, createRepayment, applyTransaction, settle, calculate, isUserInvolved,
   };

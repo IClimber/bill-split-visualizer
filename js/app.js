@@ -15,6 +15,7 @@
   let excluded = new Set(); // id учасників, вимкнених з цієї витрати
   let shareText = {};       // { userId: "12.50" } — текст у полі частки, як його ввів користувач
   let manual = new Set();   // id учасників, чию частку змінили вручну: при перерозподілі вона лишається
+  let editing = null;       // індекс транзакції, яку редагують у формі; null — форма додає нову
 
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
 
@@ -30,10 +31,18 @@
     repayment: '<path d="M4 12h14"/><path d="M13 6l6 6-6 6"/>',
   };
 
-  /** Кнопка видалення з хрестиком — одна для всіх списків. attrs — data-атрибут з id, label — для скрінрідера (уже екранований). */
-  const deleteButtonHtml = (attrs, label) =>
-    `<button type="button" class="danger" ${attrs} title="Видалити" aria-label="${label}">` +
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+  /** Квадратні кнопки-значки в рядках списків: видалити (червоний хрестик), редагувати (жовтий олівець). */
+  const ICON_BUTTONS = {
+    delete: { cls: "danger", title: "Видалити", icon: '<path d="M6 6l12 12M18 6L6 18"/>' },
+    edit: { cls: "edit", title: "Редагувати", icon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>' },
+  };
+  /** attrs — data-атрибут з id, label — для скрінрідера (уже екранований). */
+  const iconButtonHtml = (kind, attrs, label) => {
+    const { cls, title, icon } = ICON_BUTTONS[kind];
+    return `<button type="button" class="icon-button ${cls}" ${attrs} title="${title}" aria-label="${label}">` +
+      `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></button>`;
+  };
+  const deleteButtonHtml = (attrs, label) => iconButtonHtml("delete", attrs, label);
 
   /** Деталі транзакції чипами: «Оплатив [Юра]» і частки «[Юра 75.00] [Вова 50.00]» / «[Іра] → [Юра]».
    *  Платник (хто повертає) — виділений чип. Сума — окремо, праворуч від назви (renderTransactions). */
@@ -133,12 +142,14 @@
 
   function renderTransactions() {
     $("transactionsList").innerHTML = listHtml(transactions, (t, i) => `
-      <li><span class="tx">
+      <li${i === editing ? ' class="editing"' : ""}><span class="tx">
           <span class="tx-icon ${t.type}" title="${TYPE_LABELS[t.type]}" role="img" aria-label="${TYPE_LABELS[t.type]}">
             <svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[t.type]}</svg></span>
           <span class="tx-body"><span class="tx-head"><b>${titleHtml(t)}</b><span class="tx-amount">${money(t.amount)}</span></span>
             ${describe(t)}</span></span>
-        ${deleteButtonHtml(`data-transaction="${i}"`, `Видалити транзакцію «${titleHtml(t)}»`)}</li>`,
+        <span class="row-actions">
+          ${iconButtonHtml("edit", `data-edit-transaction="${i}"`, `Редагувати транзакцію «${titleHtml(t)}»`)}
+          ${deleteButtonHtml(`data-transaction="${i}"`, `Видалити транзакцію «${titleHtml(t)}»`)}</span></li>`,
       '<li class="empty">Транзакцій ще немає.</li>');
   }
 
@@ -153,9 +164,22 @@
     $("groupMembers").innerHTML = users.map(u => chip(u.id)).join("");
   }
 
+  /** Форма додає нову транзакцію або редагує вибрану (editing): заголовок, текст кнопки, «Скасувати». */
+  function renderFormMode() {
+    $("formTitle").textContent = editing === null ? "Нова транзакція" : "Редагування транзакції";
+    $("addTransaction").textContent = editing === null ? "Додати транзакцію" : "Зберегти зміни";
+    $("cancelEdit").hidden = editing === null;
+  }
+
+  /** Показати поля вибраного типу транзакції. */
+  function renderType() {
+    $("expenseFields").hidden = !isExpense();
+    $("repaymentFields").hidden = isExpense();
+  }
+
   /** Після будь-якої зміни учасників або транзакцій: перемалювати все, зокрема перерахувати результат. */
   function update() {
-    renderStage(); renderUsers(); renderShares(); renderTransactions(); renderSettlement();
+    renderStage(); renderUsers(); renderShares(); renderTransactions(); renderSettlement(); renderFormMode();
   }
 
   // ---------- Помилки валідації біля полів ----------
@@ -238,8 +262,7 @@
   }, true);
 
   $("type").addEventListener("change", () => {
-    $("expenseFields").hidden = !isExpense();
-    $("repaymentFields").hidden = isExpense();
+    renderType();
     showErrors(TRANSACTION_FIELDS); // помилки іншого типу транзакції вже неактуальні
     renderShareTotal();
   });
@@ -277,23 +300,63 @@
   $("transactionForm").addEventListener("submit", e => {
     e.preventDefault();
     const title = $("title").value, shares = draftShares();
+    let transaction;
     try {
-      transactions.push(isExpense()
+      transaction = isExpense()
         ? L.createExpense({ payer: selectedPayer(), amount: L.resolveExpenseAmount(enteredAmount(), shares), shares, title })
-        : L.createRepayment({ from: checkedValue("fromUser"), to: checkedValue("toUser"), amount: L.toCents($("amount").value), title }));
+        : L.createRepayment({ from: checkedValue("fromUser"), to: checkedValue("toUser"), amount: L.toCents($("amount").value), title });
     } catch (err) {
       if (!(err instanceof L.ValidationError)) throw err;
       return showErrors(TRANSACTION_FIELDS, err.errors);
     }
+    if (editing === null) transactions.push(transaction);
+    else transactions[editing] = transaction; // редагування: та сама позиція в списку
+    editing = null;
     resetTransactionForm();
     update();
     $("title").focus(); // одразу можна вводити наступну транзакцію
   });
 
   $("transactionsList").addEventListener("click", e => {
+    const edit = e.target.closest("[data-edit-transaction]")?.dataset.editTransaction;
+    if (edit !== undefined) return startEdit(Number(edit));
     const i = e.target.closest("[data-transaction]")?.dataset.transaction;
     if (i === undefined) return;
-    transactions.splice(Number(i), 1);
+    const index = Number(i);
+    transactions.splice(index, 1);
+    if (editing === index) { editing = null; resetTransactionForm(); } // видалили ту, що редагували
+    else if (editing !== null && editing > index) editing -= 1;      // її позиція зсунулась
+    update();
+  });
+
+  /** Заповнити форму даними транзакції i; «Зберегти зміни» замінить її на тому ж місці. */
+  function startEdit(i) {
+    const t = transactions[i];
+    editing = i;
+    resetTransactionForm();
+    $(`type`).querySelector(`input[value="${t.type}"]`).checked = true;
+    renderType();
+    $("title").value = t.title;
+    $("amount").value = money(t.amount);
+    if (t.type === "expense") {
+      $("payer").querySelector(`input[value="${t.payer}"]`).checked = true;
+      const ids = users.map(u => u.id).filter(id => id in t.shares);
+      excluded = new Set(users.map(u => u.id).filter(id => !(id in t.shares)));
+      shareText = Object.fromEntries(ids.map(id => [id, money(t.shares[id])]));
+      // частки, які не відтворюються рівним поділом залишку, — ручні: при зміні суми вони лишаються
+      manual = new Set(L.findManualShares(t.amount, ids, t.shares));
+    } else {
+      $("fromUser").querySelector(`input[value="${t.from}"]`).checked = true;
+      $("toUser").querySelector(`input[value="${t.to}"]`).checked = true;
+    }
+    update();
+    $("transactionForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("title").focus({ preventScroll: true });
+  }
+
+  $("cancelEdit").addEventListener("click", () => {
+    editing = null;
+    resetTransactionForm();
     update();
   });
 
@@ -310,7 +373,7 @@
 
   $("clearAll").addEventListener("click", () => {
     if (!confirm("Видалити всіх учасників і транзакції?")) return;
-    users = []; transactions = [];
+    users = []; transactions = []; editing = null;
     resetTransactionForm();
     stage = "setup";
     update();

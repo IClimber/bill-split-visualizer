@@ -153,6 +153,37 @@ test("splitRemainder: ручні частки лишаються, решта с�
   assert.deepEqual(L.splitRemainder(10000, ["a", "b"], { z: 4000 }), { a: 5000, b: 5000 });
 });
 
+test("findManualShares: які частки збереженої витрати були введені вручну (для редагування)", () => {
+  // рівний поділ 200.00 / 3 = 66.67 + 66.67 + 66.66 — ручних немає
+  assert.deepEqual(L.findManualShares(20000, ["a", "b", "c"], { a: 6667, b: 6667, c: 6666 }), []);
+  // приклад зі скріншота: Вові вручну 50.00, решта 150.00 / 2 = 75.00 — ручна лише частка Вови
+  assert.deepEqual(L.findManualShares(20000, ["yura", "vova", "ira"], { yura: 7500, vova: 5000, ira: 7500 }), ["vova"]);
+  // усі різні 10 / 20 / 30 — автоматичною може бути лише одна; беремо першу (найменшу), інші ручні
+  assert.deepEqual(L.findManualShares(6000, ["a", "b", "c"], { a: 1000, b: 2000, c: 3000 }), ["b", "c"]);
+  // дві рівні групи 30+30 і 20+20 зі 100.00 — автоматична група з меншою часткою, ручні a, b
+  assert.deepEqual(L.findManualShares(10000, ["a", "b", "c", "d"], { a: 3000, b: 3000, c: 2000, d: 2000 }), ["a", "b"]);
+  // зайва копійка не в того, кому її дав би splitEvenly (першому): 3.33 / 3.34 / 3.33 зі 10.00 —
+  // рівним поділом це не отримати, тож автоматична лише 3.34 (b), а a і c ручні
+  assert.deepEqual(L.findManualShares(1000, ["a", "b", "c"], { a: 333, b: 334, c: 333 }), ["a", "c"]);
+  // один учасник і нульова витрата — ручних немає
+  assert.deepEqual(L.findManualShares(1000, ["a"], { a: 1000 }), []);
+  assert.deepEqual(L.findManualShares(0, ["a", "b"], { a: 0, b: 0 }), []);
+});
+
+test("findManualShares: ручні частки + splitRemainder відтворюють збережену витрату", () => {
+  let seed = 7;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let k = 0; k < 300; k++) {
+    const ids = Array.from({ length: 1 + rnd(5) }, (_, i) => "u" + i);
+    const shares = Object.fromEntries(ids.map(id => [id, rnd(3) ? 1 + rnd(20000) : 500]));
+    const amount = L.sumShares(shares);
+    const manual = L.findManualShares(amount, ids, shares);
+    const fixed = Object.fromEntries(manual.map(id => [id, shares[id]]));
+    assert.deepEqual(L.splitRemainder(amount, ids, fixed), shares);
+    assert.ok(manual.length < ids.length, "хоча б одна частка лишається автоматичною");
+  }
+});
+
 test("splitEvenly: сума часток завжди дорівнює сумі, частки відрізняються не більше ніж на 1 копійку", () => {
   for (let amount = 1; amount <= 2000; amount += 7) {
     for (let n = 1; n <= 7; n++) {

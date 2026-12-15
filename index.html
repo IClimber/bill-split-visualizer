@@ -53,7 +53,7 @@
     </section>
     <div class="grid">
       <section class="panel">
-        <h2>Нова транзакція</h2>
+        <h2 id="formTitle">Нова транзакція</h2>
         <!-- Справжня форма: Enter у будь-якому текстовому полі = «Додати транзакцію» -->
         <form id="transactionForm" novalidate>
           <div class="field"><span id="typeLabel" class="label">Тип</span>
@@ -92,7 +92,10 @@
               </div>
             </div>
           </div>
-          <button id="addTransaction" class="primary">Додати транзакцію</button>
+          <div class="form-actions">
+            <button id="addTransaction" class="primary">Додати транзакцію</button>
+            <button id="cancelEdit" class="secondary" type="button" hidden>Скасувати</button>
+          </div>
         </form>
       </section>
       <!-- Остаточні кроки погашення після всіх транзакцій -->

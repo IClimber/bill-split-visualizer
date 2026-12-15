@@ -84,6 +84,48 @@ test("«Кроки погашення» видно одразу після «П�
   await expect(page.locator("#finalSteps li")).toHaveText(["Ніхто нікому не винен."]);
 });
 
+test("редагування: олівець заповнює форму, «Зберегти зміни» замінює транзакцію на тому ж місці", async ({ page }) => {
+  await startWith(page, ["Юра", "Вова", "Іра"]);
+  await page.fill("#amount", "200");
+  await payerButton(page, "Юра").click();
+  await shareInput(page, "Вова").fill("50");
+  await page.fill("#title", "Пиво");
+  await page.click("#addTransaction");
+  await addExpense(page, { title: "Таксі", amount: 30, payer: "Вова", shares: [["Юра", 15], ["Вова", 15]] });
+
+  await page.locator("#transactionsList [data-edit-transaction]").first().click();
+  await expect(page.locator("#formTitle")).toHaveText("Редагування транзакції");
+  await expect(page.locator("#addTransaction")).toHaveText("Зберегти зміни");
+  await expect(page.locator("#title")).toHaveValue("Пиво");
+  await expect(page.locator("#amount")).toHaveValue("200.00");
+  await expect(payerRadio(page, "Юра")).toBeChecked();
+  await expect(shareInput(page, "Вова")).toHaveValue("50.00");
+  // Вова 50.00 — ручна частка: нова сума 300.00 ділиться між іншими, (300 − 50) / 2 = 125.00
+  await page.fill("#amount", "300");
+  await expect(shareInput(page, "Юра")).toHaveValue("125.00");
+  await expect(shareInput(page, "Вова")).toHaveValue("50.00");
+  await page.click("#addTransaction");
+
+  const first = page.locator("#transactionsList li").first();
+  await expect(page.locator("#transactionsList li")).toHaveCount(2);
+  await expect(first.locator(".tx-amount")).toHaveText("300.00");
+  await expect(first.locator(".chip:not(.payer)")).toHaveText(["Юра 125.00", "Вова 50.00", "Іра 125.00"]);
+  await expect(page.locator("#formTitle")).toHaveText("Нова транзакція");
+  // Юра заплатив 300, його частка 125 (+175); Вова заплатив 30, частки 50 + 15 (−35); Іра −125; Юра в таксі −15 → +160
+  await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Юра: 125.00", "Вова → Юра: 35.00"]);
+});
+
+test("редагування: «Скасувати» повертає порожню форму, транзакція не змінюється", async ({ page }) => {
+  await startWith(page, ["A", "B"]);
+  await addExpense(page, { title: "t", amount: 10, payer: "A", shares: [["B", 10]] });
+  await page.locator("#transactionsList [data-edit-transaction]").click();
+  await page.fill("#amount", "99");
+  await page.click("#cancelEdit");
+  await expect(page.locator("#formTitle")).toHaveText("Нова транзакція");
+  await expect(page.locator("#amount")).toHaveValue("");
+  await expect(page.locator("#transactionsList .tx-amount")).toHaveText("10.00");
+});
+
 test("Enter у полі форми додає транзакцію", async ({ page }) => {
   await startWith(page, ["A", "B"]);
   await payerButton(page, "A").click();

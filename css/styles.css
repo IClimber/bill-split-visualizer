@@ -14,6 +14,7 @@
   --primary-text: #ffffff;
   --focus: #dbe4ff;
   --danger: #c43232;
+  --warning: #a87400;
   --expense-bg: #fff3e8;
   --expense-text: #a34b08;
   --repayment-bg: #eaf7f1;
@@ -38,6 +39,7 @@
   --primary-text: #ffffff;
   --focus: #2c3f80;
   --danger: #f07070;
+  --warning: #e7b84a;
   --expense-bg: #3a2614;
   --expense-text: #f3a766;
   --repayment-bg: #133227;
@@ -83,10 +85,19 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .primary { background: var(--primary); color: var(--primary-text); }
 .secondary { background: var(--surface-muted); color: var(--text-strong); }
 /* Кнопка видалення: квадрат з м'яким червоним фоном і хрестиком; при наведенні — суцільний червоний */
-.danger { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0;
-  background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); transition: background .15s, color .15s; }
+/* Кнопки-значки в рядках: квадрат з м'яким кольоровим фоном; при наведенні — суцільний колір */
+.icon-button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0;
+  transition: background .15s, color .15s; }
+.icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 .danger:hover { background: var(--danger); color: #fff; }
-.danger svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.edit { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+.edit:hover { background: var(--warning); color: #1f1600; }
+.row-actions { display: flex; gap: 6px; flex: none; }
+/* Транзакція, яку зараз редагують у формі */
+.list li.editing { background: color-mix(in srgb, var(--warning) 10%, transparent); box-shadow: inset 3px 0 0 var(--warning);
+  margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 0; }
+.form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 ul { list-style: none; margin: 10px 0 0; padding: 0; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-soft); }
