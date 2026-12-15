@@ -24,17 +24,28 @@
   const titleHtml = t => escapeHtml(t.title || "Без назви");
   const listHtml = (items, render, empty) => (items.length ? items.map(render).join("") : empty);
   const TYPE_LABELS = { expense: "Витрата", repayment: "Повернення" };
+  /** Значок типу транзакції: кошик — витрата, стрілка — повернення. */
+  const TYPE_ICONS = {
+    expense: '<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/>',
+    repayment: '<path d="M4 12h14"/><path d="M13 6l6 6-6 6"/>',
+  };
 
   /** Кнопка видалення з хрестиком — одна для всіх списків. attrs — data-атрибут з id, label — для скрінрідера (уже екранований). */
   const deleteButtonHtml = (attrs, label) =>
     `<button type="button" class="danger" ${attrs} title="Видалити" aria-label="${label}">` +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 
-  /** «Юра оплатив 100.00 (Юра 50.00, Вова 50.00)» / «Вова повернув 20.00 учаснику Юра». */
+  /** Деталі транзакції чипами: «Оплатив [Юра]» і частки «[Юра 75.00] [Вова 50.00]» / «[Іра] → [Юра]».
+   *  Платник (хто повертає) — виділений чип. Сума — окремо, праворуч від назви (renderTransactions). */
+  /** Ім’я учасника в «чипі» (верхня панель, транзакції); payer — виділений; inner — дописати після імені (уже HTML). */
+  const chip = (id, payer = false, inner = "") => `<span class="chip${payer ? " payer" : ""}">${nameHtml(id)}${inner}</span>`;
+
   function describe(t) {
-    if (t.type === "repayment") return `${nameHtml(t.from)} повернув ${money(t.amount)} учаснику ${nameHtml(t.to)}`;
-    const shares = Object.entries(t.shares).map(([id, cents]) => `${nameHtml(id)} ${money(cents)}`).join(", ");
-    return `${nameHtml(t.payer)} оплатив ${money(t.amount)} (${shares})`;
+    if (t.type === "repayment") {
+      return `<span class="tx-line">${chip(t.from, true)}<span class="muted" title="повернув">→</span>${chip(t.to)}</span>`;
+    }
+    const shares = Object.entries(t.shares).map(([id, cents]) => chip(id, false, ` <b>${money(cents)}</b>`)).join("");
+    return `<span class="tx-line"><span class="muted">Оплатив</span>${chip(t.payer, true)}</span><span class="tx-line">${shares}</span>`;
   }
 
   /** Рядки «учасник — сума» для кожного учасника (напр. скільки витратив). */
@@ -122,9 +133,12 @@
 
   function renderTransactions() {
     $("transactionsList").innerHTML = listHtml(transactions, (t, i) => `
-      <li><span><span class="badge ${t.type}">${TYPE_LABELS[t.type]}</span>
-        <b>#${i + 1} ${titleHtml(t)}</b><br><span class="muted">${describe(t)}</span></span>
-        ${deleteButtonHtml(`data-transaction="${i}"`, `Видалити транзакцію #${i + 1}`)}</li>`,
+      <li><span class="tx">
+          <span class="tx-icon ${t.type}" title="${TYPE_LABELS[t.type]}" role="img" aria-label="${TYPE_LABELS[t.type]}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[t.type]}</svg></span>
+          <span class="tx-body"><span class="tx-head"><b>${titleHtml(t)}</b><span class="tx-amount">${money(t.amount)}</span></span>
+            ${describe(t)}</span></span>
+        ${deleteButtonHtml(`data-transaction="${i}"`, `Видалити транзакцію «${titleHtml(t)}»`)}</li>`,
       '<li class="empty">Транзакцій ще немає.</li>');
   }
 
@@ -136,7 +150,7 @@
     $("start").disabled = Boolean(startError);
     $("start").textContent = transactions.length ? "Продовжити" : "Почати";
     $("startHint").textContent = startError || "";
-    $("groupMembers").innerHTML = users.map(u => nameHtml(u.id)).join(", ");
+    $("groupMembers").innerHTML = users.map(u => chip(u.id)).join("");
   }
 
   /** Після будь-якої зміни учасників або транзакцій: перемалювати все, зокрема перерахувати результат. */

@@ -14,7 +14,6 @@
   --primary-text: #ffffff;
   --focus: #dbe4ff;
   --danger: #c43232;
-  --badge-bg: #eef2f6;
   --expense-bg: #fff3e8;
   --expense-text: #a34b08;
   --repayment-bg: #eaf7f1;
@@ -39,7 +38,6 @@
   --primary-text: #ffffff;
   --focus: #2c3f80;
   --danger: #f07070;
-  --badge-bg: #273140;
   --expense-bg: #3a2614;
   --expense-text: #f3a766;
   --repayment-bg: #133227;
@@ -64,7 +62,8 @@ h3 { font-size: 15px; margin: 0 0 10px; }
 /* Панель над формою: хто в групі (зліва) і дії над усією групою (справа) */
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   padding: 12px 18px; margin-bottom: 18px; }
-.group-summary { margin: 0; }
+.group-summary { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#groupMembers { display: contents; }
 .toolbar-actions { display: flex; gap: 8px; }
 .list.steps li { display: block; } /* «Іра → Вова: 23.33» одним рядком, без розтягування на всю ширину */
 .setup { max-width: 440px; margin: 24px auto 0; }
@@ -97,7 +96,19 @@ ul { list-style: none; margin: 10px 0 0; padding: 0; }
 .share-list { border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; margin: 10px 0; }
 .share-list li { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
 
-.badge { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 3px 8px; background: var(--badge-bg); }
+/* Рядок транзакції: кольоровий значок типу зліва, далі назва й опис */
+.tx { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.tx-body { flex: 1; min-width: 0; }
+.tx-head { display: flex; align-items: baseline; gap: 10px; }
+.tx-amount { margin-left: auto; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.tx-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-size: 13px; }
+/* Ім'я учасника в транзакції; платник (хто повертає) — виділений */
+.chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--surface-muted);
+  color: var(--text-strong); font-weight: 600; white-space: pre; }
+.chip b { color: var(--text); }
+.chip.payer { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--text); }
+.tx-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; }
+.tx-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .expense { background: var(--expense-bg); color: var(--expense-text); }
 .repayment { background: var(--repayment-bg); color: var(--repayment-text); }
 
@@ -108,7 +119,9 @@ ul { list-style: none; margin: 10px 0 0; padding: 0; }
 .choice { margin: 0; font-size: 14px; font-weight: 650; color: inherit; }
 .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
 .choice span { display: inline-block; padding: 10px 14px; border-radius: 8px; cursor: pointer; background: var(--surface-muted); color: var(--text-strong); user-select: none; }
-.choice input:checked + span { background: var(--primary); color: var(--primary-text); }
+/* Вибране — синя рамка й легкий синій фон; суцільний синій лишається лише в головній кнопці («Додати транзакцію») */
+.choice input:checked + span { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--primary); }
 .choice input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* Кнопки-учасники в одну колонку на всю ширину («Від кого», «Кому», частки) */
 .choice-group.column { flex-direction: column; }
@@ -117,6 +130,13 @@ ul { list-style: none; margin: 10px 0 0; padding: 0; }
 /* ---------- Частки: учасник-перемикач + поле суми, в одну колонку ---------- */
 .share-list li.share-row { align-items: center; gap: 8px; }
 .share-row .choice { flex: 1; min-width: 0; }
+/* Частки: учасник — кнопка з рамкою і галочкою всередині (увімкнений / вимкнений з витрати) */
+.share-row .choice span { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.share-row .choice span::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--input-border); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; }
+.share-row .choice input:checked + span { color: var(--text); }
+.share-row .choice input:checked + span::before { content: "✓"; color: var(--primary-text); background: var(--primary); box-shadow: none; }
 .share-row input[data-share] { flex: 0 0 120px; width: 120px; padding: 8px 10px; }
 input:disabled, button:disabled { opacity: .45; cursor: not-allowed; }
 

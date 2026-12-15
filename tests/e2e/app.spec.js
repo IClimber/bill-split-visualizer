@@ -50,7 +50,10 @@ test("повний сценарій: учасники, витрата, пове�
   await page.click("#start");
 
   await addExpense(page, { title: "Продукти", amount: 30, payer: "Оля", shares: [["Оля", 10], ["Петро", 10], ["Іра", 10]] });
-  await expect(page.locator("#transactionsList")).toContainText("Оля оплатив 30.00 (Оля 10.00, Петро 10.00, Іра 10.00)");
+  const expense = page.locator("#transactionsList li").first();
+  await expect(expense.locator(".tx-amount")).toHaveText("30.00");
+  await expect(expense.locator(".chip.payer")).toHaveText("Оля");
+  await expect(expense.locator(".chip:not(.payer)")).toHaveText(["Оля 10.00", "Петро 10.00", "Іра 10.00"]);
 
   await chooseType(page, "Повернення боргу");
   await choiceButton(page, "#fromUser", "Петро").click();
@@ -59,7 +62,10 @@ test("повний сценарій: учасники, витрата, пове�
   await page.click("#addTransaction");
   await expect(page.locator("#transactionsList li")).toHaveCount(2);
 
-  await expect(page.locator("#transactionsList")).toContainText("Петро повернув 10.00 учаснику Оля");
+  const repayment = page.locator("#transactionsList li").nth(1);
+  await expect(repayment.locator(".tx-amount")).toHaveText("10.00");
+  await expect(repayment.locator(".chip")).toHaveText(["Петро", "Оля"]); // хто повертає → кому
+  await expect(repayment.locator(".chip.payer")).toHaveText("Петро");
   // розділ «Кроки погашення» — остаточні кроки після останньої транзакції
   await expect(page.locator("#finalSteps li")).toHaveText(["Іра → Оля: 10.00"]);
   // «Витрачено кожним учасником» — у розділі «Кроки погашення», під кроками
@@ -84,14 +90,15 @@ test("Enter у полі форми додає транзакцію", async ({ pa
   await page.fill("#title", "Піца");
   await page.fill("#amount", "10");
   await shareInput(page, "B").press("Enter");
-  await expect(page.locator("#transactionsList")).toContainText("A оплатив 10.00");
+  await expect(page.locator("#transactionsList .tx-amount")).toHaveText("10.00");
+  await expect(page.locator("#transactionsList .chip.payer")).toHaveText("A");
   await expect(payerRadio(page, "A")).toBeChecked(); // «Хто оплатив» не скидається для наступної транзакції
 });
 
 test("0.1 + 0.2 показується як 0.30", async ({ page }) => {
   await startWith(page, ["A", "B"]);
   await addExpense(page, { title: "x", payer: "A", shares: [["A", 0.1], ["B", 0.2]] });
-  await expect(page.locator("#transactionsList")).toContainText("A оплатив 0.30");
+  await expect(page.locator("#transactionsList .tx-amount")).toHaveText("0.30");
 });
 
 test("ручна частка лишається, решта суми перерозподіляється між іншими", async ({ page }) => {
