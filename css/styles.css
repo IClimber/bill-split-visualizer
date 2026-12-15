@@ -163,6 +163,16 @@ ul { list-style: none; margin: 10px 0 0; padding: 0; }
 
 /* ---------- Частки: учасник-перемикач + поле суми, в одну колонку ---------- */
 .share-list li.share-row { align-items: center; gap: 8px; }
+/* «Усі» біля «Частки учасників»: галочка з трьома станами — ✓ усі, «–» частина, порожня — нікого */
+.shares-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shares-head .label { margin: 0; }
+.tri { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px;
+  background: var(--surface-muted); color: var(--text-strong); font-size: 13px; font-weight: 650; }
+.tri::before { content: ""; width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--input-border);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+.tri[aria-checked="true"]::before { content: "✓"; background: var(--primary); color: var(--primary-text); box-shadow: none; }
+.tri[aria-checked="mixed"]::before { content: "–"; background: var(--primary); color: var(--primary-text); box-shadow: none; }
+.tri .n { color: var(--muted); font-weight: 600; }
 .share-row .choice { flex: 1; min-width: 0; }
 /* Частки: учасник — кнопка з рамкою і галочкою всередині (увімкнений / вимкнений з витрати) */
 .share-row .choice span { display: flex; align-items: center; gap: 10px; color: var(--muted); }

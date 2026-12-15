@@ -111,6 +111,31 @@ test("фільтр: лійка розгортає панель; учасник �
   await expect(page.locator("#filterRole").getByRole("radio", { name: "Будь-яка" })).toBeChecked();
 });
 
+test("частки: «Усі» вмикає/вимикає всіх; нова витрата запам’ятовує учасників попередньої", async ({ page }) => {
+  await startWith(page, ["Юра", "Вова", "Іра", "Діма", "Катя"]);
+  const all = page.locator("#sharesAll");
+  await expect(all).toHaveAttribute("aria-checked", "true");
+  await page.fill("#amount", "90");
+  await all.click(); // усі були увімкнені — вимикаємо всіх
+  await expect(all).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator("#sharesCount")).toHaveText("0/5");
+  for (const name of ["Юра", "Вова", "Іра"]) await shareToggle(page, name).click();
+  await expect(all).toHaveAttribute("aria-checked", "mixed");
+  await expect(shareInput(page, "Юра")).toHaveValue("30.00"); // 90.00 / 3
+  await payerButton(page, "Юра").click();
+  await page.fill("#title", "Сніданок");
+  await page.click("#addTransaction");
+
+  // наступна витрата — знову лише Юра, Вова, Іра: 60.00 / 3 = 20.00, Діма й Катя вимкнені
+  await expect(page.locator("#sharesCount")).toHaveText("3/5");
+  await page.fill("#amount", "60");
+  await expect(shareInput(page, "Вова")).toHaveValue("20.00");
+  await expect(shareInput(page, "Діма")).toBeDisabled();
+  await all.click(); // частина — вмикаємо всіх: 60.00 / 5 = 12.00
+  await expect(shareInput(page, "Діма")).toHaveValue("12.00");
+  await expect(all).toHaveAttribute("aria-checked", "true");
+});
+
 test("редагування: олівець заповнює форму, «Зберегти зміни» замінює транзакцію на тому ж місці", async ({ page }) => {
   await startWith(page, ["Юра", "Вова", "Іра"]);
   await page.fill("#amount", "200");

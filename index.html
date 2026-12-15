@@ -72,11 +72,15 @@
               <div id="payer" class="choice-group" role="radiogroup" aria-labelledby="payerLabel" data-field="payer" aria-describedby="payerError"></div>
               <p id="payerError" class="error" hidden></p>
             </div>
-            <span id="sharesLabel" class="label">Частки учасників</span>
+            <div class="shares-head">
+              <span id="sharesLabel" class="label">Частки учасників</span>
+              <button id="sharesAll" type="button" class="tri" role="checkbox" aria-checked="true">Усі <span id="sharesCount" class="n"></span></button>
+            </div>
             <ul id="sharesList" class="share-list" aria-labelledby="sharesLabel" data-field="shares" aria-describedby="sharesError"></ul>
             <p id="sharesError" class="error" hidden></p>
             <div id="shareTotal" class="muted"></div>
-            <p class="note">Введена сума ділиться порівну між увімкненими учасниками; натисніть на учасника, щоб вимкнути його з витрати.
+            <p class="note">Введена сума ділиться порівну між увімкненими учасниками; натисніть на учасника, щоб вимкнути його з витрати
+              («Усі» — увімкнути чи вимкнути всіх). Нова витрата запам’ятовує учасників попередньої.
               Змінена вручну частка лишається, а решта суми ділиться між іншими.
               Або залиште суму порожньою й впишіть частки — сума порахується сама.</p>
           </div>

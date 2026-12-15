@@ -11,8 +11,9 @@
   let stage = "setup";   // "setup" — додаємо учасників; "main" — транзакції й розрахунок (та сама сторінка, інший вміст)
   let users = [];        // [{ id, name }]
   let transactions = []; // суми в копійках
-  // Чернетка часток поточної витрати (за замовчуванням увімкнені всі учасники):
+  // Чернетка часток поточної витрати (спочатку увімкнені всі; далі — як у попередній доданій витраті):
   let excluded = new Set(); // id учасників, вимкнених з цієї витрати
+  let lastExcluded = new Set(); // хто був вимкнений у попередній доданій витраті — нова витрата починає з цього
   let shareText = {};       // { userId: "12.50" } — текст у полі частки, як його ввів користувач
   let manual = new Set();   // id учасників, чию частку змінили вручну: при перерозподілі вона лишається
   let editing = null;       // індекс транзакції, яку редагують у формі; null — форма додає нову
@@ -134,6 +135,10 @@
       return `<li class="share-row"><label class="choice"><input type="checkbox" data-share-toggle="${u.id}"${on ? " checked" : ""}><span>${nameHtml(u.id)}</span></label>` +
         `<input data-amount data-share="${u.id}" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Частка: ${nameHtml(u.id)}" value="${escapeHtml(shareText[u.id] ?? "")}"${on ? "" : " disabled"}></li>`;
     }, '<li class="empty">Спочатку додайте учасників.</li>');
+    const on = includedIds().length;
+    $("sharesAll").setAttribute("aria-checked", on === users.length ? "true" : on ? "mixed" : "false");
+    $("sharesAll").title = on === users.length ? "Вимкнути всіх" : "Увімкнути всіх";
+    $("sharesCount").textContent = `${on}/${users.length}`;
     renderShareTotal();
   }
 
@@ -217,7 +222,7 @@
   document.addEventListener("change", clearOwnError);
 
   function resetTransactionForm() {
-    excluded = new Set(); shareText = {}; manual = new Set();
+    excluded = new Set(lastExcluded); shareText = {}; manual = new Set();
     showErrors(TRANSACTION_FIELDS);
     // «Хто оплатив» лишається вибраним для наступної транзакції; скидаються лише «Від кого» / «Кому».
     ["fromUser", "toUser"].forEach(id => $(id).querySelectorAll("input").forEach(r => { r.checked = false; }));
@@ -243,7 +248,7 @@
     showErrors(SETUP_FIELDS, blocked ? { users: `${users.find(u => u.id === id).name} бере участь у транзакціях — спочатку видаліть їх.` } : {});
     if (blocked) return;
     users = users.filter(u => u.id !== id);
-    excluded.delete(id); manual.delete(id); delete shareText[id];
+    excluded.delete(id); lastExcluded.delete(id); manual.delete(id); delete shareText[id];
     splitEnteredAmount();
     update();
   });
@@ -297,6 +302,15 @@
     renderShares();
   });
 
+  // «Усі»: якщо увімкнені всі — вимкнути всіх, інакше увімкнути всіх (ручні частки тих, хто лишився, зберігаються)
+  $("sharesAll").addEventListener("click", () => {
+    if (includedIds().length === users.length) { excluded = new Set(users.map(u => u.id)); shareText = {}; manual = new Set(); }
+    else excluded = new Set();
+    splitEnteredAmount();
+    renderShares();
+    setError("shares", "");
+  });
+
   $("sharesList").addEventListener("input", e => {
     const id = e.target.dataset.share;
     if (!id) return;
@@ -320,8 +334,11 @@
       if (!(err instanceof L.ValidationError)) throw err;
       return showErrors(TRANSACTION_FIELDS, err.errors);
     }
-    if (editing === null) transactions.push(transaction);
-    else transactions[editing] = transaction; // редагування: та сама позиція в списку
+    if (editing === null) {
+      transactions.push(transaction);
+      // наступна витрата — з тими самими учасниками (напр. перший день поїздки — лише троє)
+      if (transaction.type === "expense") lastExcluded = new Set(users.map(u => u.id).filter(id => !(id in transaction.shares)));
+    } else transactions[editing] = transaction; // редагування: та сама позиція в списку; вибір для нових витрат не змінює
     editing = null;
     resetTransactionForm();
     update();
@@ -409,7 +426,7 @@
 
   $("clearAll").addEventListener("click", () => {
     if (!confirm("Видалити всіх учасників і транзакції?")) return;
-    users = []; transactions = []; editing = null;
+    users = []; transactions = []; editing = null; lastExcluded = new Set();
     resetTransactionForm(); resetFilter();
     stage = "setup";
     update();
