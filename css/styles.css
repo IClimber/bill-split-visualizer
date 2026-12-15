@@ -1,25 +1,26 @@
 /* ---------- Теми ---------- */
 :root {
+  /* Світла палітра: фон із легким синім відтінком, яскравий синій акцент */
   color-scheme: light;
-  --bg: #f5f7fb;
+  --bg: #e8effb;
   --surface: #ffffff;
-  --surface-muted: #f2f4f7;
-  --text: #182230;
-  --text-strong: #344054;
-  --muted: #667085;
-  --border: #e4e7ec;
-  --border-soft: #f0f1f3;
-  --input-border: #d0d5dd;
-  --primary: #3157d5;
+  --surface-muted: #eaf0fa;
+  --text: #0f1b2e;
+  --text-strong: #24344d;
+  --muted: #5a6a82;
+  --border: #d6e0f0;
+  --border-soft: #e8eef8;
+  --input-border: #c2cfe4;
+  --primary: #2563eb;
   --primary-text: #ffffff;
-  --focus: #dbe4ff;
-  --danger: #c43232;
-  --warning: #a87400;
+  --focus: #d6e4ff;
+  --danger: #d03535;
+  --warning: #b37000;
   --expense-bg: #fff3e8;
   --expense-text: #a34b08;
   --repayment-bg: #eaf7f1;
   --repayment-text: #087a55;
-  --shadow: 0 2px 8px #18223008;
+  --shadow: 0 1px 2px #0f1b2e12, 0 6px 18px #2563eb12;
 }
 
 /* Темна палітра. Атрибут data-theme завжди виставляє js/theme.js (ще до першого рендеру):
