@@ -57,18 +57,20 @@ body { margin: 0; }
 h1 { margin: 0 0 6px; font-size: 30px; }
 h2 { font-size: 18px; margin: 0 0 15px; }
 h3 { font-size: 15px; margin: 0 0 10px; }
-.sub { color: var(--muted); margin: 0 0 24px; }
+.sub { color: var(--muted); margin: 0; }
 
-.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+/* відступ знизу — у всього заголовка: на телефоні перемикач теми переноситься під підзаголовок */
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
 
 .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .transactions-panel { margin-top: 18px; }
-/* Панель над формою: хто в групі (зліва) і дії над усією групою (справа) */
-.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+/* Панель над формою: хто в групі (зліва) і дії над усією групою (справа).
+   Багато учасників переносяться в нові рядки зліва; кнопки завжди лишаються праворуч. */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 18px; margin-bottom: 18px; }
-.group-summary { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.group-summary { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
 #groupMembers { display: contents; }
-.toolbar-actions { display: flex; gap: 8px; }
+.toolbar-actions { display: flex; gap: 8px; flex: none; }
 .list.steps li { display: block; } /* «Іра → Вова: 23.33» одним рядком, без розтягування на всю ширину */
 .setup { max-width: 440px; margin: 24px auto 0; }
 .wide { width: 100%; margin-top: 16px; }
@@ -187,4 +189,7 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
   .app { padding-top: 22px; }
   .row { flex-wrap: wrap; }
   .row > * { flex: 1 1 120px; }
+  /* на телефоні кнопкам праворуч не вистачає місця — імена на всю ширину, кнопки під ними */
+  .toolbar { flex-wrap: wrap; }
+  .group-summary { flex-basis: 100%; }
 }
