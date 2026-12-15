@@ -109,7 +109,27 @@
       </section>
     </div>
     <section class="panel transactions-panel">
-      <h2>Транзакції</h2>
+      <div class="panel-head">
+        <h2>Транзакції</h2>
+        <button id="filterToggle" type="button" class="icon-button filter-toggle" title="Фільтр" aria-label="Фільтр транзакцій"
+          aria-expanded="false" aria-controls="filterPanel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/></svg>
+        </button>
+      </div>
+      <div id="filterPanel" class="filters" hidden>
+        <div class="filter-row"><span class="label">Учасники</span><div id="filterPeople" class="choice-group"></div></div>
+        <div class="filter-row"><span class="label">Роль</span>
+          <div id="filterRole" class="choice-group">
+            <label class="choice"><input type="radio" name="filterRole" value="any" checked><span>Будь-яка</span></label>
+            <label class="choice"><input type="radio" name="filterRole" value="paid"><span>Платив</span></label>
+            <label class="choice"><input type="radio" name="filterRole" value="share"><span>Має частку</span></label>
+          </div>
+        </div>
+        <div class="filter-foot">
+          <p class="muted" id="filterCount"></p>
+          <button id="filterReset" type="button" class="secondary filter-reset">✕ Скинути фільтр</button>
+        </div>
+      </div>
       <ul id="transactionsList" class="list"></ul>
     </section>
   </div>

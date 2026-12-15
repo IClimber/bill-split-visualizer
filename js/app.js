@@ -76,6 +76,14 @@
       u => `<li><span>${nameHtml(u.id)}</span>${deleteButtonHtml(`data-user="${u.id}"`, `Видалити ${nameHtml(u.id)}`)}</li>`,
       '<li class="empty">Додайте першого учасника.</li>');
     USER_RADIO_GROUPS.forEach(renderUserRadios);
+    renderFilterPeople();
+  }
+
+  /** Учасники у фільтрі транзакцій — кнопки-перемикачі, можна кілька; вибір зберігається між перемальовуваннями. */
+  function renderFilterPeople() {
+    const selected = new Set([...$("filterPeople").querySelectorAll("input:checked")].map(i => i.value));
+    $("filterPeople").innerHTML = users.map(u =>
+      `<label class="choice"><input type="checkbox" value="${u.id}"${selected.has(u.id) ? " checked" : ""}><span>${nameHtml(u.id)}</span></label>`).join("");
   }
 
   /** Кнопки-радіо з усіх учасників у групі groupId; вибір зберігається між перемальовуваннями. */
@@ -141,7 +149,9 @@
   }
 
   function renderTransactions() {
-    $("transactionsList").innerHTML = listHtml(transactions, (t, i) => `
+    // індекс i — позиція в усьому списку (для редагування й видалення), навіть коли частину приховано фільтром
+    const shown = transactions.map((t, i) => [t, i]).filter(([t]) => L.matchesFilter(t, currentFilter()));
+    $("transactionsList").innerHTML = listHtml(shown, ([t, i]) => `
       <li${i === editing ? ' class="editing"' : ""}><span class="tx">
           <span class="tx-icon ${t.type}" title="${TYPE_LABELS[t.type]}" role="img" aria-label="${TYPE_LABELS[t.type]}">
             <svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[t.type]}</svg></span>
@@ -150,7 +160,8 @@
         <span class="row-actions">
           ${iconButtonHtml("edit", `data-edit-transaction="${i}"`, `Редагувати транзакцію «${titleHtml(t)}»`)}
           ${deleteButtonHtml(`data-transaction="${i}"`, `Видалити транзакцію «${titleHtml(t)}»`)}</span></li>`,
-      '<li class="empty">Транзакцій ще немає.</li>');
+      `<li class="empty">${transactions.length ? "Немає транзакцій за цим фільтром." : "Транзакцій ще немає."}</li>`);
+    $("filterCount").textContent = `Показано ${shown.length} з ${transactions.length}`;
   }
 
   /** Показує вміст поточного кроку: список учасників або транзакції. */
@@ -179,7 +190,7 @@
 
   /** Після будь-якої зміни учасників або транзакцій: перемалювати все, зокрема перерахувати результат. */
   function update() {
-    renderStage(); renderUsers(); renderShares(); renderTransactions(); renderSettlement(); renderFormMode();
+    renderStage(); renderUsers(); renderShares(); renderTransactions(); renderSettlement(); renderFormMode(); renderFilterState();
   }
 
   // ---------- Помилки валідації біля полів ----------
@@ -360,6 +371,31 @@
     update();
   });
 
+  // ---------- Фільтр транзакцій ----------
+  // Стан фільтра — у самих кнопках панелі (як і решта виборів у формі); список фільтрує L.matchesFilter.
+  const filterPeople = () => [...$("filterPeople").querySelectorAll("input:checked")].map(i => i.value);
+  const currentFilter = () => ({ people: filterPeople(), role: checkedValue("filterRole") });
+
+  /** Панель фільтра завжди однакова; змінюється лише крапка на лійці — фільтр увімкнено (вибрано когось). */
+  function renderFilterState() {
+    $("filterToggle").classList.toggle("active", filterPeople().length > 0);
+  }
+
+  function resetFilter() {
+    $("filterPeople").querySelectorAll("input").forEach(i => { i.checked = false; });
+    $("filterRole").querySelector('input[value="any"]').checked = true;
+  }
+
+  $("filterToggle").addEventListener("click", () => {
+    const open = $("filterPanel").hidden;
+    $("filterPanel").hidden = !open;
+    $("filterToggle").setAttribute("aria-expanded", String(open));
+  });
+  // Фільтр — лише перегляд: update() не потрібен, розрахунок не змінюється.
+  const applyFilter = () => { renderTransactions(); renderFilterState(); };
+  $("filterPanel").addEventListener("change", applyFilter);
+  $("filterReset").addEventListener("click", () => { resetFilter(); applyFilter(); });
+
   // ---------- Розрахунок (автоматично, з кожним update()) ----------
   /** Блок «Кроки погашення»: остаточні кроки за кінцевим балансом і скільки витратив кожен.
    *  Показується завжди: без транзакцій — «Ніхто нікому не винен» і нулі у витратах. */
@@ -374,7 +410,7 @@
   $("clearAll").addEventListener("click", () => {
     if (!confirm("Видалити всіх учасників і транзакції?")) return;
     users = []; transactions = []; editing = null;
-    resetTransactionForm();
+    resetTransactionForm(); resetFilter();
     stage = "setup";
     update();
     $("userName").focus();

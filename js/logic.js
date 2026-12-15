@@ -198,10 +198,19 @@
     return transactions.some(t => t.payer === id || t.from === id || t.to === id || Object.prototype.hasOwnProperty.call(t.shares || {}, id));
   }
 
+  /** Фільтр списку транзакцій: people — id учасників (порожньо — показати все); role: "any" | "paid" | "share".
+   *  «Платив» — хто оплатив витрату або повернув борг; «має частку» — є в частках витрати або отримав повернення. */
+  function matchesFilter(t, { people, role }) {
+    if (!people.length) return true;
+    const paid = id => (t.type === "repayment" ? t.from : t.payer) === id;
+    const share = id => (t.type === "repayment" ? t.to === id : Object.prototype.hasOwnProperty.call(t.shares, id));
+    return people.some(id => (role !== "share" && paid(id)) || (role !== "paid" && share(id)));
+  }
+
   return {
     toCents, isValidAmount, sanitizeAmountInput, formatMoney, escapeHtml,
     sumShares, remainingToSplit, splitEvenly, splitRemainder, findManualShares, resolveExpenseAmount,
     normalizeName, validateUserName, validateStart, ValidationError,
-    createExpense, createRepayment, applyTransaction, settle, calculate, isUserInvolved,
+    createExpense, createRepayment, applyTransaction, settle, calculate, isUserInvolved, matchesFilter,
   };
 });

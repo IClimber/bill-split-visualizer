@@ -153,6 +153,29 @@ test("splitRemainder: ручні частки лишаються, решта с�
   assert.deepEqual(L.splitRemainder(10000, ["a", "b"], { z: 4000 }), { a: 5000, b: 5000 });
 });
 
+test("matchesFilter: транзакції учасника за роллю «платив» / «має частку» / будь-яка", () => {
+  const beer = { type: "expense", payer: "yura", shares: { yura: 7500, vova: 5000, ira: 7500 }, amount: 20000 };
+  const pizza = { type: "expense", payer: "dima", shares: { dima: 6000, ira: 6000 }, amount: 12000 };
+  const back = { type: "repayment", from: "ira", to: "yura", amount: 5000 };
+  const all = [beer, pizza, back];
+  const pick = (people, role) => all.filter(t => L.matchesFilter(t, { people, role }));
+  // нікого не вибрано — фільтра немає, видно все
+  assert.deepEqual(pick([], "any"), all);
+  assert.deepEqual(pick([], "paid"), all);
+  // Юра: оплатив пиво, має частку в пиві, отримав повернення
+  assert.deepEqual(pick(["yura"], "any"), [beer, back]);
+  assert.deepEqual(pick(["yura"], "paid"), [beer]);
+  assert.deepEqual(pick(["yura"], "share"), [beer, back]);
+  // Іра: частки в пиві й піці, повернула борг (у поверненні «платив» — хто повертає, «має частку» — хто отримує)
+  assert.deepEqual(pick(["ira"], "paid"), [back]);
+  assert.deepEqual(pick(["ira"], "share"), [beer, pizza]);
+  // Вова: лише частка в пиві
+  assert.deepEqual(pick(["vova"], "paid"), []);
+  // кілька учасників — транзакції будь-кого з них
+  assert.deepEqual(pick(["vova", "dima"], "any"), [beer, pizza]);
+  assert.deepEqual(pick(["vova", "dima"], "paid"), [pizza]);
+});
+
 test("findManualShares: які частки збереженої витрати були введені вручну (для редагування)", () => {
   // рівний поділ 200.00 / 3 = 66.67 + 66.67 + 66.66 — ручних немає
   assert.deepEqual(L.findManualShares(20000, ["a", "b", "c"], { a: 6667, b: 6667, c: 6666 }), []);

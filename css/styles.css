@@ -50,6 +50,8 @@
 /* ---------- Базові стилі ---------- */
 :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); }
 * { box-sizing: border-box; }
+/* Атрибут hidden ховає завжди — навіть якщо клас задає display (flex / grid) */
+[hidden] { display: none !important; }
 body { margin: 0; }
 .app { max-width: 1000px; margin: auto; padding: 32px 18px 60px; }
 h1 { margin: 0 0 6px; font-size: 30px; }
@@ -98,6 +100,24 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .list li.editing { background: color-mix(in srgb, var(--warning) 10%, transparent); box-shadow: inset 3px 0 0 var(--warning);
   margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 0; }
 .form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Фільтр транзакцій: кнопка-лійка біля заголовка розгортає панель */
+.panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+.panel-head h2 { margin: 0; }
+.filter-toggle { position: relative; width: 30px; height: 30px; border-radius: 8px; background: var(--surface-muted); color: var(--muted); }
+.filter-toggle svg { width: 15px; height: 15px; stroke-width: 2; }
+.filter-toggle:hover { color: var(--text); }
+.filter-toggle[aria-expanded="true"] { color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, transparent); }
+.filter-toggle.active::after { content: ""; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--primary); box-shadow: 0 0 0 2px var(--surface); }
+.filters { display: grid; gap: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.filter-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.filter-row > .label { margin: 0; min-width: 72px; }
+.filters .choice span { padding: 7px 12px; font-size: 13px; }
+.filter-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.filter-foot p { margin: 0; }
+.filter-reset { padding: 6px 12px; font-size: 13px; }
 
 ul { list-style: none; margin: 10px 0 0; padding: 0; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-soft); }

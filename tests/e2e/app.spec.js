@@ -84,6 +84,33 @@ test("«Кроки погашення» видно одразу після «П�
   await expect(page.locator("#finalSteps li")).toHaveText(["Ніхто нікому не винен."]);
 });
 
+test("фільтр: лійка розгортає панель; учасник і роль звужують список, «Скинути» повертає все", async ({ page }) => {
+  await startWith(page, ["Юра", "Вова", "Іра"]);
+  await addExpense(page, { title: "Пиво", amount: 90, payer: "Юра", shares: [["Юра", 30], ["Вова", 30], ["Іра", 30]] });
+  await addExpense(page, { title: "Таксі", amount: 20, payer: "Вова", shares: [["Вова", 10], ["Іра", 10]] });
+  await chooseType(page, "Повернення боргу");
+  await choiceButton(page, "#fromUser", "Іра").click();
+  await choiceButton(page, "#toUser", "Юра").click();
+  await page.fill("#amount", "5");
+  await page.click("#addTransaction");
+  const titles = page.locator("#transactionsList .tx-head b");
+
+  await expect(page.locator("#filterPanel")).toBeHidden();
+  await page.click("#filterToggle");
+  await choiceButton(page, "#filterPeople", "Юра").click();
+  // Юра: оплатив пиво, має частку в пиві, отримав повернення
+  await expect(titles).toHaveText(["Пиво", "Без назви"]);
+  await choiceButton(page, "#filterRole", "Платив").click();
+  await expect(titles).toHaveText(["Пиво"]);
+  await expect(page.locator("#filterCount")).toHaveText("Показано 1 з 3");
+  await choiceButton(page, "#filterPeople", "Вова").click(); // кілька учасників — будь-хто з них
+  await expect(titles).toHaveText(["Пиво", "Таксі"]);
+
+  await page.click("#filterReset");
+  await expect(titles).toHaveText(["Пиво", "Таксі", "Без назви"]);
+  await expect(page.locator("#filterRole").getByRole("radio", { name: "Будь-яка" })).toBeChecked();
+});
+
 test("редагування: олівець заповнює форму, «Зберегти зміни» замінює транзакцію на тому ж місці", async ({ page }) => {
   await startWith(page, ["Юра", "Вова", "Іра"]);
   await page.fill("#amount", "200");
