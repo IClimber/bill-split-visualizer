@@ -25,6 +25,11 @@
   const listHtml = (items, render, empty) => (items.length ? items.map(render).join("") : empty);
   const TYPE_LABELS = { expense: "Витрата", repayment: "Повернення" };
 
+  /** Кнопка видалення з хрестиком — одна для всіх списків. attrs — data-атрибут з id, label — для скрінрідера (уже екранований). */
+  const deleteButtonHtml = (attrs, label) =>
+    `<button type="button" class="danger" ${attrs} title="Видалити" aria-label="${label}">` +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+
   /** «Юра оплатив 100.00 (Юра 50.00, Вова 50.00)» / «Вова повернув 20.00 учаснику Юра». */
   function describe(t) {
     if (t.type === "repayment") return `${nameHtml(t.from)} повернув ${money(t.amount)} учаснику ${nameHtml(t.to)}`;
@@ -48,7 +53,7 @@
 
   function renderUsers() {
     $("usersList").innerHTML = listHtml(users,
-      u => `<li><span>${nameHtml(u.id)}</span><button type="button" class="danger" data-user="${u.id}" title="Видалити" aria-label="Видалити ${nameHtml(u.id)}">×</button></li>`,
+      u => `<li><span>${nameHtml(u.id)}</span>${deleteButtonHtml(`data-user="${u.id}"`, `Видалити ${nameHtml(u.id)}`)}</li>`,
       '<li class="empty">Додайте першого учасника.</li>');
     USER_RADIO_GROUPS.forEach(renderUserRadios);
   }
@@ -119,7 +124,7 @@
     $("transactionsList").innerHTML = listHtml(transactions, (t, i) => `
       <li><span><span class="badge ${t.type}">${TYPE_LABELS[t.type]}</span>
         <b>#${i + 1} ${titleHtml(t)}</b><br><span class="muted">${describe(t)}</span></span>
-        <button type="button" class="danger" data-transaction="${i}" title="Видалити" aria-label="Видалити транзакцію #${i + 1}">×</button></li>`,
+        ${deleteButtonHtml(`data-transaction="${i}"`, `Видалити транзакцію #${i + 1}`)}</li>`,
       '<li class="empty">Транзакцій ще немає.</li>');
   }
 

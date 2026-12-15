@@ -83,7 +83,11 @@ button { border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-
 button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .primary { background: var(--primary); color: var(--primary-text); }
 .secondary { background: var(--surface-muted); color: var(--text-strong); }
-.danger { background: transparent; color: var(--danger); padding: 4px 8px; font-size: 19px; }
+/* Кнопка видалення: квадрат з м'яким червоним фоном і хрестиком; при наведенні — суцільний червоний */
+.danger { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0;
+  background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); transition: background .15s, color .15s; }
+.danger:hover { background: var(--danger); color: #fff; }
+.danger svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 
 ul { list-style: none; margin: 10px 0 0; padding: 0; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-soft); }
