@@ -15,6 +15,7 @@
   // users — єдине джерело даних про учасників. Транзакції й частки зберігають лише id,
   // тож перейменування чи видалення учасника не потребує правок в інших місцях.
   let stage = "setup";   // "setup" — додаємо учасників; "main" — транзакції й розрахунок (та сама сторінка, інший вміст)
+  let groupName = "";    // назва групи (необов’язкова) — як її ввели; показується через L.normalizeGroupName
   let users = [];        // [{ id, name, budget? }] — однаковий budget = спільний бюджет (пара, сім’я)
   let transactions = []; // суми в копійках
   // Чернетка часток поточної витрати (спочатку увімкнені всі; далі — як у попередній доданій витраті):
@@ -206,6 +207,14 @@
     $("filterCount").textContent = `Показано ${shown.length} з ${transactions.length}`;
   }
 
+  /** Назва групи: над транзакціями (поруч з учасниками) і в заголовку вкладки (з нього ж — ім’я файлу PDF). */
+  function renderGroupName() {
+    const name = L.normalizeGroupName(groupName);
+    $("groupTitle").textContent = name;
+    $("groupTitle").hidden = !name;
+    document.title = name ? `${name} — Bill Split Visualizer` : "Bill Split Visualizer";
+  }
+
   /** Показує вміст поточного кроку: список учасників або транзакції. */
   function renderStage() {
     $("setup").hidden = stage !== "setup";
@@ -238,7 +247,7 @@
 
   /** Після будь-якої зміни учасників або транзакцій: перемалювати все, зокрема перерахувати результат. */
   function update() {
-    renderStage(); renderUsers(); renderShares(); renderTransactions(); renderSettlement(); renderFormMode(); renderFilterState();
+    renderStage(); renderGroupName(); renderUsers(); renderShares(); renderTransactions(); renderSettlement(); renderFormMode(); renderFilterState();
     syncLink();
   }
 
@@ -273,7 +282,18 @@
     ["title", "amount"].forEach(id => { $(id).value = ""; });
   }
 
-  // ---------- Учасники ----------
+  // ---------- Назва групи й учасники ----------
+  // Назва — без кнопки «Зберегти»: береться під час введення (і одразу йде в посилання).
+  $("groupName").addEventListener("input", e => {
+    groupName = e.target.value;
+    renderGroupName();
+    syncLink();
+  });
+  // Enter у назві — далі до імен учасників
+  $("groupName").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); $("userName").focus(); }
+  });
+
   $("userForm").addEventListener("submit", e => {
     e.preventDefault();
     const error = L.validateUserName($("userName").value, users);
@@ -501,8 +521,9 @@
 
   /** Замінити всі дані (з посилання або «Очистити все»): чернетка форми, редагування й фільтр — з нуля.
    *  Є хоча б двоє учасників — одразу транзакції, інакше — список учасників. */
-  function replaceData(newUsers, newTransactions) {
-    users = newUsers; transactions = newTransactions;
+  function replaceData(newGroupName, newUsers, newTransactions) {
+    groupName = newGroupName; users = newUsers; transactions = newTransactions;
+    $("groupName").value = groupName;
     editing = null; lastExcluded = new Set(); budgetSelection = new Set();
     resetTransactionForm(); resetFilter(); showErrors(SETUP_FIELDS);
     stage = L.validateStart(users) ? "setup" : "main";
@@ -511,8 +532,8 @@
 
   $("clearAll").addEventListener("click", () => {
     if (!confirm("Видалити всіх учасників і транзакції?")) return;
-    replaceData([], []);
-    $("userName").focus();
+    replaceData("", [], []);
+    $("groupName").focus();
   });
 
   // ---------- Посилання: усі дані — в адресі сторінки (#…), формат і стиснення — js/link.js ----------
@@ -526,7 +547,8 @@
   function syncLink() {
     if (!linkReady) return;
     const seq = ++linkSeq;
-    linkPacking = (users.length ? Link.packState(users, transactions) : Promise.resolve(""))
+    // без учасників посилання порожнє (назва без учасників туди не йде — потрапить разом з першим учасником)
+    linkPacking = (users.length ? Link.packState(groupName, users, transactions) : Promise.resolve(""))
       .then(packed => {
         if (seq === linkSeq) history.replaceState(null, "", packed ? `#${packed}` : location.pathname + location.search);
       });
@@ -544,7 +566,7 @@
     try {
       if (packed) {
         const data = await Link.unpackState(packed, uid);
-        replaceData(data.users, data.transactions);
+        replaceData(data.groupName, data.users, data.transactions);
       }
       showLinkError("");
       linkReady = true;
@@ -593,13 +615,16 @@
     const details = t.type === "repayment"
       ? `${reportName(t.from, true)} → ${reportName(t.to)}`
       : `Оплатив ${reportName(t.payer, true)} &nbsp; ${Object.entries(t.shares).map(([id, cents]) => reportName(id, false, ` ${reportMoney(cents)}`)).join(" ")}`;
-    return `<li><span class="report-icon ${t.type}">${t.type === "expense" ? "₴" : "→"}</span>
+    return `<tr><td><div class="report-tx-row"><span class="report-icon ${t.type}">${t.type === "expense" ? "₴" : "→"}</span>
       <div class="report-tx"><div class="report-tx-head"><span>${reportTitle(t)}</span><span class="report-num">${reportMoney(t.amount)}</span></div>
-        <div class="report-tx-details">${details}</div></div></li>`;
+        <div class="report-tx-details">${details}</div></div></div></td></tr>`;
   }
 
-  /** Заповнити звіт: кроки погашення, «Витрачено кожним» і всі транзакції (фільтр не враховується). */
+  /** Заповнити звіт: назва групи, кроки погашення, «Витрачено кожним» і всі транзакції (фільтр не враховується). */
   function renderReport() {
+    const name = L.normalizeGroupName(groupName);
+    $("reportTitle").textContent = name || "Bill Split Visualizer";
+    $("reportBrand").hidden = !name;
     const { balance, spent } = L.calculate(transactions);
     const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
     $("reportSteps").innerHTML = reportList(L.settle(merged),
@@ -607,7 +632,9 @@
       "Ніхто нікому не винен.");
     $("reportSpent").innerHTML = users.map(u => `<li><span>${nameHtml(u.id)}</span><b class="report-num">${reportMoney(spent[u.id] || 0)}</b></li>`).join("");
     $("reportCount").textContent = `Транзакції · ${transactions.length}`;
-    $("reportTransactions").innerHTML = reportList(transactions, reportTransactionHtml, "Транзакцій ще немає.");
+    $("reportTransactions").innerHTML = transactions.length
+      ? transactions.map(reportTransactionHtml).join("")
+      : `<tr><td><div class="report-tx-row report-none">Транзакцій ще немає.</div></td></tr>`;
     // «Відкрити онлайн» — адреса з усіма даними. Посилання на цю ж сторінку з #… Chrome у PDF вважає внутрішнім
     // якорем і викидає, тож адреса має відрізнятися: «?» перед # (порожній запит сайт ігнорує), або без нього,
     // якщо сторінку вже відкрили з «?»

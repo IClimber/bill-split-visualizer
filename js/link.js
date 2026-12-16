@@ -1,16 +1,18 @@
 /*
- * Увесь стан (учасники й транзакції) ↔ короткий рядок для адреси сторінки (#…), без DOM.
+ * Увесь стан (назва групи, учасники й транзакції) ↔ короткий рядок для адреси сторінки (#…), без DOM.
  *
  * Текстовий формат: рядки через \n, поля через \t. Учасник — його номер у списку (base36: 0–9, a–z;
  * якщо учасників понад 36 — по два символи). Суми — у гривнях без зайвих нулів: 300, 45.5, 250.05.
- *   1-й рядок: імена учасників.
- *   2-й рядок: спільні бюджети — номери членів підряд, бюджети через \t («12» — 2-й і 3-й учасники).
+ *   1-й рядок: назва групи (може бути порожнім).
+ *   2-й рядок: імена учасників.
+ *   3-й рядок: спільні бюджети — номери членів підряд, бюджети через \t («12» — 2-й і 3-й учасники).
  *   Далі по рядку на транзакцію:
  *     витрата порівну:  назва \t платник \t сума [\t хто ділить]  (без «хто ділить» — лише сам платник);
  *                       частки відтворює L.splitEvenly, тож вони не записуються;
  *     витрата частками: назва \t платник \t частка,частка,… \t хто ділить   (кома — ознака часток);
  *     повернення:       назва \t від>кому \t сума.
  * Далі: UTF-8 → deflate-raw (CompressionStream браузера) → base64url; попереду — версія формату.
+ * Версії: 2 — як описано; 1 (старі посилання) — те саме без рядка з назвою групи.
  */
 (function (root, factory) {
   const isNode = typeof module === "object" && module.exports;
@@ -20,7 +22,7 @@
 })(typeof self !== "undefined" ? self : this, function (L) {
   "use strict";
 
-  const VERSION = "1";
+  const VERSION = "2";
   const BROKEN = "Посилання пошкоджене або неповне.";
 
   function broken() {
@@ -41,12 +43,13 @@
   /** Назва без роздільників формату: табуляція й переноси стають пробілом. */
   const cleanTitle = title => String(title || "").replace(/[\t\r\n]+/g, " ");
 
-  function encodeState(users, transactions) {
+  function encodeState(groupName, users, transactions) {
     const width = indexWidth(users.length);
     const index = Object.fromEntries(users.map((u, i) => [u.id, i.toString(36).padStart(width, "0")]));
     const budgets = {};
     for (const u of users) if (u.budget) (budgets[u.budget] ||= []).push(index[u.id]);
     return [
+      L.normalizeGroupName(groupName),
       users.map(u => L.normalizeName(u.name)).join("\t"),
       Object.values(budgets).filter(g => g.length > 1).map(g => g.join("")).join("\t"),
       ...transactions.map(t => transactionLine(t, users, index)),
@@ -86,9 +89,10 @@
     return ids[0];
   }
 
-  /** Текст формату → { users, transactions }; newId() дає id новим учасникам і бюджетам. Кидає Error(BROKEN). */
+  /** Текст формату → { groupName, users, transactions }; newId() дає id новим учасникам і бюджетам. Кидає Error(BROKEN). */
   function decodeState(text, newId) {
-    const [names, budgets = "", ...lines] = String(text).split("\n");
+    const [groupName, names, budgets = "", ...lines] = String(text).split("\n");
+    if (names === undefined) broken();
     const users = [];
     for (const name of names.split("\t")) {
       if (L.validateUserName(name, users)) broken();
@@ -100,7 +104,7 @@
       const budget = newId();
       for (const u of members) u.budget = budget;
     }
-    return { users, transactions: lines.map(line => parseTransaction(line.split("\t"), users)) };
+    return { groupName: L.normalizeGroupName(groupName), users, transactions: lines.map(line => parseTransaction(line.split("\t"), users)) };
   }
 
   function parseTransaction([title, who, amount, sharedBy, ...extra], users) {
@@ -139,14 +143,15 @@
   }
 
   /** Стан → рядок для адреси (без «#»): версія + base64url(deflate-raw(UTF-8 тексту формату)). */
-  async function packState(users, transactions) {
-    const stream = new Blob([encodeState(users, transactions)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  async function packState(groupName, users, transactions) {
+    const stream = new Blob([encodeState(groupName, users, transactions)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
     return VERSION + toBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
   }
 
-  /** Рядок з адреси (без «#») → { users, transactions }. Кидає Error(BROKEN), якщо його не розібрати. */
+  /** Рядок з адреси (без «#») → { groupName, users, transactions }. Кидає Error(BROKEN), якщо його не розібрати. */
   async function unpackState(packed, newId) {
-    if (packed[0] !== VERSION || !/^[A-Za-z0-9_-]+$/.test(packed.slice(1))) broken();
+    const version = packed[0];
+    if ((version !== VERSION && version !== "1") || !/^[A-Za-z0-9_-]+$/.test(packed.slice(1))) broken();
     let text;
     try {
       const stream = new Blob([fromBase64Url(packed.slice(1))]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
@@ -154,7 +159,8 @@
     } catch {
       broken();
     }
-    return decodeState(text, newId);
+    // версія 1 — без рядка назви групи: додаємо порожній
+    return decodeState(version === "1" ? `\n${text}` : text, newId);
   }
 
   return { encodeState, decodeState, packState, unpackState };

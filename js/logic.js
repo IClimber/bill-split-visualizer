@@ -60,6 +60,11 @@
     return String(name).trim().replace(/\s+/g, " ");
   }
 
+  /** Назва групи (необов’язкова): без зайвих пробілів, табуляцій і переносів; порожня — "". */
+  function normalizeGroupName(name) {
+    return normalizeName(name ?? "");
+  }
+
   /** Перевіряє, чи можна додати учасника. Повертає текст помилки або null. */
   function validateUserName(name, users) {
     const clean = normalizeName(name);
@@ -233,7 +238,7 @@
   return {
     toCents, isValidAmount, sanitizeAmountInput, formatMoney, formatMoneySpaced, escapeHtml,
     sumShares, remainingToSplit, splitEvenly, splitRemainder, findManualShares, resolveExpenseAmount,
-    normalizeName, validateUserName, validateStart, ValidationError,
+    normalizeName, normalizeGroupName, validateUserName, validateStart, ValidationError,
     createExpense, createRepayment, applyTransaction, settle, calculate, mergeBudgets, isUserInvolved, matchesFilter,
   };
 });

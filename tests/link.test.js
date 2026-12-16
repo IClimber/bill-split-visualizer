@@ -27,7 +27,9 @@ const TRANSACTIONS = [
   L.createRepayment({ from: "Оля", to: "Марко", amount: 12345 }),
 ];
 
+const GROUP = "Карпати 2026";
 const EXPECTED_TEXT = [
+  GROUP,
   "Оля\tПетро\tІра\tМарко",
   "12",
   "Піца\t0\t300\t012",
@@ -38,11 +40,12 @@ const EXPECTED_TEXT = [
 ].join("\n");
 
 /** Дані без id: учасники за іменами, пари — масиви імен, транзакції з іменами замість id. Для порівняння після розбору. */
-function byNames({ users, transactions }) {
+function byNames({ groupName = "", users, transactions }) {
   const name = id => users.find(u => u.id === id).name;
   const pairs = {};
   for (const u of users) if (u.budget) (pairs[u.budget] ||= []).push(u.name);
   return {
+    groupName,
     names: users.map(u => u.name),
     budgets: Object.values(pairs),
     transactions: transactions.map(t => (t.type === "repayment"
@@ -53,27 +56,32 @@ function byNames({ users, transactions }) {
 
 const BROKEN = /пошкоджене/;
 
-test("encodeState: учасники, пари, рівний поділ лише сумою, нерівний — частками, повернення", () => {
-  assert.equal(Link.encodeState(USERS, TRANSACTIONS), EXPECTED_TEXT);
+test("encodeState: назва групи, учасники, пари, рівний поділ лише сумою, нерівний — частками, повернення", () => {
+  assert.equal(Link.encodeState(GROUP, USERS, TRANSACTIONS), EXPECTED_TEXT);
 });
 
-test("encodeState: без пар і транзакцій — імена й порожній рядок бюджетів", () => {
-  assert.equal(Link.encodeState([person("А"), person("Б")], []), "А\tБ\n");
+test("encodeState: без назви, пар і транзакцій — порожній рядок назви, імена, порожній рядок бюджетів", () => {
+  assert.equal(Link.encodeState("", [person("А"), person("Б")], []), "\nА\tБ\n");
 });
 
-test("encodeState: табуляція й переноси в назві стають пробілом", () => {
+test("encodeState: назва групи — без зайвих пробілів, табуляцій і переносів", () => {
+  assert.equal(Link.encodeState("  Карпати\t2026\n ", [person("А"), person("Б")], []), "Карпати 2026\nА\tБ\n");
+});
+
+test("encodeState: табуляція й переноси в назві транзакції стають пробілом", () => {
   const t = { type: "repayment", from: "А", to: "Б", amount: 100, title: "раз\tдва\nтри" };
-  assert.equal(Link.encodeState([person("А"), person("Б")], [t]), "А\tБ\n\nраз два три\t0>1\t1");
+  assert.equal(Link.encodeState("", [person("А"), person("Б")], [t]), "\nА\tБ\n\nраз два три\t0>1\t1");
 });
 
-test("decodeState: відтворює учасників, пари й транзакції з новими id", () => {
+test("decodeState: відтворює назву групи, учасників, пари й транзакції з новими id", () => {
   const decoded = Link.decodeState(EXPECTED_TEXT, idCounter());
+  assert.equal(decoded.groupName, GROUP);
   assert.deepEqual(decoded.users.map(u => u.id).slice(0, 4), ["u1", "u2", "u3", "u4"]);
-  assert.deepEqual(byNames(decoded), byNames({ users: USERS, transactions: TRANSACTIONS }));
+  assert.deepEqual(byNames(decoded), byNames({ groupName: GROUP, users: USERS, transactions: TRANSACTIONS }));
 });
 
 test("decodeState: розрахунок після розбору той самий, що й до", () => {
-  const decoded = Link.decodeState(Link.encodeState(USERS, TRANSACTIONS), idCounter());
+  const decoded = Link.decodeState(Link.encodeState(GROUP, USERS, TRANSACTIONS), idCounter());
   const name = id => decoded.users.find(u => u.id === id).name;
   const { balance } = L.calculate(decoded.transactions);
   // Оля: +300 −100 −33.34 −100 +123.45 = 190.11; Петро: −100 +100 −33.33 = −33.33; Іра: −100 +45.50 −45.50 = −100;
@@ -87,43 +95,53 @@ test("decodeState: понад 36 учасників — номери з двох
   const transactions = [
     L.createExpense({ title: "Обід", payer: "Учасник 39", amount: 300, shares: { "Учасник 0": 100, "Учасник 37": 100, "Учасник 39": 100 } }),
   ];
-  const text = Link.encodeState(users, transactions);
-  assert.equal(text.split("\n")[2], "Обід\t13\t3\t001113"); // 39 = "13", 0 = "00", 37 = "11"
+  const text = Link.encodeState("", users, transactions);
+  assert.equal(text.split("\n")[3], "Обід\t13\t3\t001113"); // 39 = "13", 0 = "00", 37 = "11"
   assert.deepEqual(byNames(Link.decodeState(text, idCounter())), byNames({ users, transactions }));
 });
 
 test("decodeState: пошкоджені дані — помилка", () => {
   const bad = [
-    "",                                // немає імен
-    "Оля\tоля\n",                      // однакові імена
-    "Оля\tПетро\n0",                   // пара з одного учасника
-    "Оля\tПетро\tІра\n01\t12",         // учасник у двох парах
-    "Оля\tПетро\n\nПіца\t2\t100",      // платника з номером 2 немає
-    "Оля\tПетро\n\nПіца\t0\t1.234",    // три знаки після крапки
-    "Оля\tПетро\n\nПіца\t0\t-5",       // від’ємна сума
-    "Оля\tПетро\n\nПіца\t0\t1,2\t0",   // часток більше, ніж учасників
-    "Оля\tПетро\n\nПіца\t0\t1,2",      // частки без списку учасників
-    "Оля\tПетро\n\nПіца\t0\t10\t00",   // учасник двічі
-    "Оля\tПетро\n\nПіца\t01\t10",      // два платники
-    "Оля\tПетро\n\nПіца\t0",           // немає суми
-    "Оля\tПетро\n\nПіца\t0\t10\t01\tзайве",
-    "Оля\tПетро\n\n\t0>0\t10",         // повернення самому собі
-    "Оля\tПетро\n\n\t0>1\t10\t01",     // зайве поле в поверненні
-    "Оля\tПетро\n\n",                  // порожній рядок транзакції
+    "",                                  // нічого: немає й рядка назви
+    "\n",                                // немає імен
+    "\nОля\tоля\n",                      // однакові імена
+    "\nОля\tПетро\n0",                   // пара з одного учасника
+    "\nОля\tПетро\tІра\n01\t12",         // учасник у двох парах
+    "\nОля\tПетро\n\nПіца\t2\t100",      // платника з номером 2 немає
+    "\nОля\tПетро\n\nПіца\t0\t1.234",    // три знаки після крапки
+    "\nОля\tПетро\n\nПіца\t0\t-5",       // від’ємна сума
+    "\nОля\tПетро\n\nПіца\t0\t1,2\t0",   // часток більше, ніж учасників
+    "\nОля\tПетро\n\nПіца\t0\t1,2",      // частки без списку учасників
+    "\nОля\tПетро\n\nПіца\t0\t10\t00",   // учасник двічі
+    "\nОля\tПетро\n\nПіца\t01\t10",      // два платники
+    "\nОля\tПетро\n\nПіца\t0",           // немає суми
+    "\nОля\tПетро\n\nПіца\t0\t10\t01\tзайве",
+    "\nОля\tПетро\n\n\t0>0\t10",         // повернення самому собі
+    "\nОля\tПетро\n\n\t0>1\t10\t01",     // зайве поле в поверненні
+    "\nОля\tПетро\n\n",                  // порожній рядок транзакції
   ];
   for (const text of bad) assert.throws(() => Link.decodeState(text, idCounter()), BROKEN, JSON.stringify(text));
 });
 
-test("packState / unpackState: версія, лише символи base64url, розбір назад", async () => {
-  const packed = await Link.packState(USERS, TRANSACTIONS);
-  assert.match(packed, /^1[A-Za-z0-9_-]+$/);
+test("packState / unpackState: версія 2, лише символи base64url, розбір назад", async () => {
+  const packed = await Link.packState(GROUP, USERS, TRANSACTIONS);
+  assert.match(packed, /^2[A-Za-z0-9_-]+$/);
   assert.ok(packed.length < EXPECTED_TEXT.length * 2, "стиснуто менше, ніж кирилиця в %-кодуванні");
-  assert.deepEqual(byNames(await Link.unpackState(packed, idCounter())), byNames({ users: USERS, transactions: TRANSACTIONS }));
+  assert.deepEqual(byNames(await Link.unpackState(packed, idCounter())),
+    byNames({ groupName: GROUP, users: USERS, transactions: TRANSACTIONS }));
+});
+
+test("unpackState: старе посилання версії 1 (без назви групи) відкривається з порожньою назвою", async () => {
+  // версія 1 — той самий формат, але без першого рядка з назвою групи
+  const v1Text = EXPECTED_TEXT.split("\n").slice(1).join("\n");
+  const packed = "1" + require("node:zlib").deflateRawSync(Buffer.from(v1Text)).toString("base64url");
+  assert.deepEqual(byNames(await Link.unpackState(packed, idCounter())),
+    byNames({ groupName: "", users: USERS, transactions: TRANSACTIONS }));
 });
 
 test("unpackState: інша версія, не base64url, не deflate — помилка", async () => {
-  const packed = await Link.packState(USERS, TRANSACTIONS);
-  for (const bad of ["", "2" + packed.slice(1), "1", "1!!!!", "1AAAAAAA", packed.slice(0, 20)]) {
+  const packed = await Link.packState(GROUP, USERS, TRANSACTIONS);
+  for (const bad of ["", "3" + packed.slice(1), "1", "2", "2!!!!", "2AAAAAAA", packed.slice(0, 20)]) {
     await assert.rejects(Link.unpackState(bad, idCounter()), BROKEN, bad);
   }
 });

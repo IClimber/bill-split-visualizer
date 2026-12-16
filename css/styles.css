@@ -71,6 +71,8 @@ h3 { font-size: 15px; margin: 0 0 10px; }
   padding: 12px 18px; margin-bottom: 18px; }
 .group-summary { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
 #groupMembers { display: contents; }
+/* назва групи — окремим рядком над учасниками */
+.group-title { flex-basis: 100%; font-size: 18px; margin-bottom: 4px; }
 .toolbar-actions { display: flex; gap: 8px; flex: none; }
 /* «[Іра] → [Вова]   23.33»: імена — чипами, як у панелі учасників; сума праворуч, як у «Витрачено кожним» */
 .list.steps li > span { line-height: 2; }
@@ -281,6 +283,8 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
   .report-band { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: -12mm -15mm 8mm;
     padding: 12mm 15mm 8mm; background: #2563eb; color: #fff; }
   .report-band h1 { margin: 0; font-size: 20pt; }
+  /* над назвою групи — дрібно назва сайту (без назви групи заголовок — сама назва сайту) */
+  .report-brand { margin: 0 0 3px; font-size: 9pt; font-weight: 600; opacity: .85; }
   .report-open { flex: none; padding: 7px 14px; border-radius: 999px; background: #fff; color: #2563eb; font-size: 10pt;
     font-weight: 700; text-decoration: none; white-space: nowrap; }
   /* обидві панелі однакової висоти — по вищій */
@@ -288,10 +292,23 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
   /* панель, розірвана між сторінками, на кожній має свою рамку */
   .report-panel { border: 1px solid #d6e0f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
     -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-  .report-panel h2 { margin: 0 0 8px; font-size: 12pt; }
+  /* лінія між рядками — знизу рядка, а не зверху наступного: на розриві сторінки вона лишається під рядком,
+     а не переїжджає сама на початок наступної сторінки */
+  .report-panel h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid #e8eef8; font-size: 12pt; }
+  /* Транзакції: рамка — бічні межі клітинок + повторювані на кожній сторінці верх (thead) і низ (tfoot) */
+  .report-tx-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .report-tx-table td { padding: 0 14px; border: 1px solid #d6e0f0; border-block: 0; }
+  .report-tx-table .report-cap-top { height: 12px; border-top: 1px solid #d6e0f0; border-radius: 12px 12px 0 0; position: relative; }
+  .report-tx-table .report-cap-bottom { height: 12px; border-bottom: 1px solid #d6e0f0; border-radius: 0 0 12px 12px; }
+  /* лінія над першим рядком сторінки не потрібна: верх рамки її закриває */
+  .report-cap-top::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -2px; height: 3px; background: #fff; }
+  .report-tx-title { margin: 6px 0 8px; font-size: 12pt; break-after: avoid; }
+  .report-tx-table tr { break-inside: avoid; }
+  .report-tx-row { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid #e8eef8; }
   .report-list { margin: 0; }
   .report-list li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0;
-    border-top: 1px solid #e8eef8; break-inside: avoid; }
+    border-bottom: 1px solid #e8eef8; break-inside: avoid; }
+  .report-list li:last-child { border-bottom: 0; }
   .report-steps li { font-size: 11pt; }
   .report-spent li { font-size: 10pt; padding: 3px 0; }
   .report-spent span { font-weight: 600; }
@@ -302,7 +319,6 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
   .report-pair { display: inline-block; padding: 1px; border: 1.5px solid #9db4f3; border-radius: 8px; }
   .report-pair .report-chip { background: transparent; }
   .report-pair b { color: #2563eb; }
-  .report-transactions li { justify-content: flex-start; align-items: stretch; gap: 10px; }
   .report-icon { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
   .report-icon.expense { background: #fff3e8; color: #a34b08; }
   .report-icon.repayment { background: #eaf7f1; color: #087a55; }

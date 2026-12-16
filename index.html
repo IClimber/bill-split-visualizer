@@ -44,10 +44,16 @@
 
   <!-- Крок 1: учасники -->
   <section id="setup" class="panel setup">
+    <!-- Назва групи (необов’язкова): без кнопки — береться під час введення -->
+    <div class="field">
+      <label for="groupName">Назва групи</label>
+      <input id="groupName" placeholder="Наприклад: Карпати 2026" maxlength="60" autocomplete="off" autofocus>
+    </div>
+    <hr class="divider">
     <h2>Учасники</h2>
     <p class="muted">Додайте всіх, хто ділить витрати.</p>
     <form id="userForm" class="row">
-      <input id="userName" placeholder="Ім’я учасника" aria-label="Ім’я учасника" autocomplete="off" autofocus
+      <input id="userName" placeholder="Ім’я учасника" aria-label="Ім’я учасника" autocomplete="off"
         data-field="userName" aria-describedby="userNameError">
       <button class="primary fit">Додати</button>
     </form>
@@ -66,7 +72,7 @@
   <div id="main" hidden>
     <!-- Хто в групі й дії над усією групою -->
     <section class="panel toolbar">
-      <p class="group-summary"><span class="muted">Учасники:</span> <span id="groupMembers"></span></p>
+      <p class="group-summary"><b id="groupTitle" class="group-title" hidden></b><span class="muted">Учасники:</span> <span id="groupMembers"></span></p>
       <div class="toolbar-actions">
         <button id="editUsers" class="edit" type="button">Змінити</button>
         <button id="clearAll" class="danger" type="button">Очистити все</button>
@@ -192,14 +198,21 @@
     <tfoot><tr><td><div class="report-space-bottom"></div></td></tr></tfoot>
     <tbody><tr><td>
       <div class="report-band">
-        <h1>Bill Split Visualizer</h1>
+        <div><p id="reportBrand" class="report-brand" hidden>Bill Split Visualizer</p><h1 id="reportTitle">Bill Split Visualizer</h1></div>
         <a id="reportLink" class="report-open" href="./">Відкрити онлайн ↗</a>
       </div>
       <div class="report-grid">
         <section class="report-panel"><h2>Кроки погашення</h2><ul id="reportSteps" class="report-list report-steps"></ul></section>
         <section class="report-panel"><h2>Витрачено кожним</h2><ul id="reportSpent" class="report-list report-spent"></ul></section>
       </div>
-      <section class="report-panel"><h2 id="reportCount">Транзакції</h2><ul id="reportTransactions" class="report-list report-transactions"></ul></section>
+      <!-- Транзакції — таблиця: верх і низ рамки (thead / tfoot) браузер повторює на кожній сторінці одразу біля рядків,
+           тож на кожній сторінці рамка закривається під останнім рядком -->
+      <h2 id="reportCount" class="report-tx-title">Транзакції</h2>
+      <table class="report-tx-table">
+        <thead><tr><td class="report-cap-top"></td></tr></thead>
+        <tfoot><tr><td class="report-cap-bottom"></td></tr></tfoot>
+        <tbody id="reportTransactions"></tbody>
+      </table>
     </td></tr></tbody>
   </table>
 </div>
