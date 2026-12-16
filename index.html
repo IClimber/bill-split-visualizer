@@ -9,6 +9,7 @@
 <!-- Тема підключається синхронно в <head>, щоб не було «мигання» світлої теми -->
 <script src="js/theme.js"></script>
 <script src="js/logic.js" defer></script>
+<script src="js/link.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -24,6 +25,7 @@
       <button type="button" data-theme-option="dark" aria-pressed="false">Темна</button>
     </div>
   </header>
+  <p id="linkError" class="error" role="alert" hidden></p>
 
   <!-- Крок 1: учасники -->
   <section id="setup" class="panel setup">
@@ -51,6 +53,7 @@
     <section class="panel toolbar">
       <p class="group-summary"><span class="muted">Учасники:</span> <span id="groupMembers"></span></p>
       <div class="toolbar-actions">
+        <button id="copyLink" class="secondary" type="button" title="Усі дані — в адресі сторінки: надішліть її, і в іншого відкриється те саме">Копіювати посилання</button>
         <button id="editUsers" class="edit" type="button">Змінити</button>
         <button id="clearAll" class="danger" type="button">Очистити все</button>
       </div>

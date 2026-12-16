@@ -2,6 +2,7 @@
 (() => {
   "use strict";
   const L = window.BillSplitLogic;
+  const Link = window.BillSplitLink;
   const { formatMoney: money, escapeHtml } = L;
   const $ = id => document.getElementById(id);
 
@@ -231,6 +232,7 @@
   /** Після будь-якої зміни учасників або транзакцій: перемалювати все, зокрема перерахувати результат. */
   function update() {
     renderStage(); renderUsers(); renderShares(); renderTransactions(); renderSettlement(); renderFormMode(); renderFilterState();
+    syncLink();
   }
 
   // ---------- Помилки валідації біля полів ----------
@@ -483,14 +485,78 @@
     $("spentList").innerHTML = amountsHtml(spent);
   }
 
+  /** Замінити всі дані (з посилання або «Очистити все»): чернетка форми, редагування й фільтр — з нуля.
+   *  Є хоча б двоє учасників — одразу транзакції, інакше — список учасників. */
+  function replaceData(newUsers, newTransactions) {
+    users = newUsers; transactions = newTransactions;
+    editing = null; lastExcluded = new Set(); budgetSelection = new Set();
+    resetTransactionForm(); resetFilter(); showErrors(SETUP_FIELDS);
+    stage = L.validateStart(users) ? "setup" : "main";
+    update();
+  }
+
   $("clearAll").addEventListener("click", () => {
     if (!confirm("Видалити всіх учасників і транзакції?")) return;
-    users = []; transactions = []; editing = null; lastExcluded = new Set();
-    resetTransactionForm(); resetFilter();
-    stage = "setup";
-    update();
+    replaceData([], []);
     $("userName").focus();
   });
 
+  // ---------- Посилання: усі дані — в адресі сторінки (#…), формат і стиснення — js/link.js ----------
+  // Після кожного update() дані пакуються в адресу (history.replaceState — без нових записів в історії):
+  // оновлення сторінки нічого не губить, а адресу можна переслати. Пакування асинхронне, тому адресу
+  // змінює лише останній виклик (linkSeq); поки дані з адреси не прочитано (linkReady), її не переписуємо.
+  let linkReady = false;
+  let linkSeq = 0;
+  let linkPacking = Promise.resolve(); // останнє пакування — «Копіювати посилання» чекає на нього
+
+  function syncLink() {
+    if (!linkReady) return;
+    const seq = ++linkSeq;
+    linkPacking = (users.length ? Link.packState(users, transactions) : Promise.resolve(""))
+      .then(packed => {
+        if (seq === linkSeq) history.replaceState(null, "", packed ? `#${packed}` : location.pathname + location.search);
+      });
+  }
+
+  function showLinkError(message) {
+    $("linkError").textContent = message;
+    $("linkError").hidden = !message;
+  }
+
+  /** Відкрити дані з адреси. Не вдалося — поточні дані лишаються, і якщо вони є, адреса знову їхня
+   *  (інакше оновлення сторінки їх загубило б). */
+  async function loadFromLink() {
+    const packed = location.hash.slice(1);
+    try {
+      if (packed) {
+        const data = await Link.unpackState(packed, uid);
+        replaceData(data.users, data.transactions);
+      }
+      showLinkError("");
+      linkReady = true;
+    } catch (err) {
+      console.error(err);
+      showLinkError("Не вдалося відкрити дані з посилання: воно пошкоджене або неповне.");
+      linkReady = true;
+      if (users.length) syncLink();
+    }
+  }
+
+  $("copyLink").addEventListener("click", async () => {
+    await linkPacking; // в адресі — уже останні зміни
+    let label = "Скопійовано ✓";
+    try {
+      await navigator.clipboard.writeText(location.href);
+    } catch {
+      label = "Скопіюйте адресу сторінки"; // буфер обміну недоступний (напр. не HTTPS) — адреса й так актуальна
+    }
+    $("copyLink").textContent = label;
+    setTimeout(() => { $("copyLink").textContent = "Копіювати посилання"; }, 2000);
+  });
+
+  // Вставили в адресу інше посилання у вже відкритій вкладці — сторінка не перезавантажується, лише змінюється #
+  window.addEventListener("hashchange", loadFromLink);
+
   update();
+  loadFromLink();
 })();
