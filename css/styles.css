@@ -14,8 +14,8 @@
   --primary: #2563eb;
   --primary-text: #ffffff;
   --focus: #d6e4ff;
-  --danger: #d03535;
-  --warning: #b37000;
+  --danger: #b42828;   /* темніші за звичний жовтий і червоний: контраст тексту на кнопках ≥ 4.5 */
+  --warning: #8f5a00;
   --expense-bg: #fff3e8;
   --expense-text: #a34b08;
   --repayment-bg: #eaf7f1;
