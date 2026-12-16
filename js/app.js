@@ -3,7 +3,12 @@
   "use strict";
   const L = window.BillSplitLogic;
   const Link = window.BillSplitLink;
-  const { formatMoney: money, escapeHtml } = L;
+  // inputMoney — суми в полях введення («8654.98»: без пробілів, щоб поле їх прийняло)
+  const { formatMoney: inputMoney, escapeHtml } = L;
+  /** Формат сум на сайті. Свій, окремо від PDF (reportMoney): змінити один, не зачепивши інший. */
+  function money(cents) {
+    return L.formatMoneySpaced(cents);
+  }
   const $ = id => document.getElementById(id);
 
   // ---------- Стан ----------
@@ -150,7 +155,7 @@
     // ручну частку з недописаним значенням (напр. «.») рахуємо як 0, але не перезаписуємо
     const fixed = Object.fromEntries(includedIds().filter(id => manual.has(id)).map(id => [id, shares[id] ?? 0]));
     for (const [id, cents] of Object.entries(L.splitRemainder(amount, includedIds(), fixed))) {
-      if (!manual.has(id)) shareText[id] = money(cents);
+      if (!manual.has(id)) shareText[id] = inputMoney(cents);
     }
   }
 
@@ -432,12 +437,12 @@
     $(`type`).querySelector(`input[value="${t.type}"]`).checked = true;
     renderType();
     $("title").value = t.title;
-    $("amount").value = money(t.amount);
+    $("amount").value = inputMoney(t.amount);
     if (t.type === "expense") {
       $("payer").querySelector(`input[value="${t.payer}"]`).checked = true;
       const ids = users.map(u => u.id).filter(id => id in t.shares);
       excluded = new Set(users.map(u => u.id).filter(id => !(id in t.shares)));
-      shareText = Object.fromEntries(ids.map(id => [id, money(t.shares[id])]));
+      shareText = Object.fromEntries(ids.map(id => [id, inputMoney(t.shares[id])]));
       // частки, які не відтворюються рівним поділом залишку, — ручні: при зміні суми вони лишаються
       manual = new Set(L.findManualShares(t.amount, ids, t.shares));
     } else {
@@ -489,7 +494,7 @@
     const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
     const who = key => budgetChipHtml(members[key] ?? [key]);
     $("finalSteps").innerHTML = listHtml(L.settle(merged),
-      s => `<li><span>${who(s.from)} → ${who(s.to)}</span> <b class="report-num">${reportMoney(s.amount)}</b></li>`,
+      s => `<li><span>${who(s.from)} → ${who(s.to)}</span> <b>${money(s.amount)}</b></li>`,
       '<li class="muted">Ніхто нікому не винен.</li>');
     $("spentList").innerHTML = amountsHtml(spent);
   }
@@ -569,12 +574,15 @@
   });
 
   // ---------- PDF: звіт (#report) друкується замість сторінки, далі «Зберегти як PDF» у вікні друку ----------
-  // Розмітка й стилі звіту — свої (класи report-*), не спільні з сайтом: вигляд PDF міняється окремо від сайту.
-  /** Сума у звіті: тисячі через вузький пробіл — «8 654.98» (на сайті — як у formatMoney). */
-  const reportMoney = cents => {
-    const [whole, fraction] = money(cents).split(".");
-    return `${whole.replace(/\B(?=(\d{3})+$)/g, "\u202f")}.${fraction}`;
-  };
+  // Розмітка, стилі й функції відображення звіту — свої (report-*), не спільні з сайтом: вигляд PDF міняється
+  // окремо. Спільне лише те, що стосується даних: розрахунок (L.*, budgetGroups) та імена з екрануванням (nameHtml).
+  /** Формат сум у PDF. Свій, окремо від сайту (money): змінити один, не зачепивши інший. */
+  function reportMoney(cents) {
+    return L.formatMoneySpaced(cents);
+  }
+  const reportTitle = t => escapeHtml(t.title || "Без назви");
+  /** Рядки списку звіту або один рядок-заглушка, якщо список порожній. */
+  const reportList = (items, render, empty) => (items.length ? items.map(render).join("") : `<li class="report-none">${empty}</li>`);
   const reportName = (id, payer = false, inner = "") =>
     `<span class="report-chip${payer ? " payer" : ""}">${nameHtml(id)}${inner}</span>`;
   /** Учасник або спільний бюджет: пара — одна обведена рамка «Юра + Іра». */
@@ -586,7 +594,7 @@
       ? `${reportName(t.from, true)} → ${reportName(t.to)}`
       : `Оплатив ${reportName(t.payer, true)} &nbsp; ${Object.entries(t.shares).map(([id, cents]) => reportName(id, false, ` ${reportMoney(cents)}`)).join(" ")}`;
     return `<li><span class="report-icon ${t.type}">${t.type === "expense" ? "₴" : "→"}</span>
-      <div class="report-tx"><div class="report-tx-head"><span>${titleHtml(t)}</span><span class="report-num">${reportMoney(t.amount)}</span></div>
+      <div class="report-tx"><div class="report-tx-head"><span>${reportTitle(t)}</span><span class="report-num">${reportMoney(t.amount)}</span></div>
         <div class="report-tx-details">${details}</div></div></li>`;
   }
 
@@ -594,12 +602,12 @@
   function renderReport() {
     const { balance, spent } = L.calculate(transactions);
     const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
-    $("reportSteps").innerHTML = listHtml(L.settle(merged),
+    $("reportSteps").innerHTML = reportList(L.settle(merged),
       s => `<li><span>${reportWho(members[s.from] ?? [s.from])} → ${reportWho(members[s.to] ?? [s.to])}</span><b class="report-num">${reportMoney(s.amount)}</b></li>`,
-      '<li class="report-none">Ніхто нікому не винен.</li>');
+      "Ніхто нікому не винен.");
     $("reportSpent").innerHTML = users.map(u => `<li><span>${nameHtml(u.id)}</span><b class="report-num">${reportMoney(spent[u.id] || 0)}</b></li>`).join("");
     $("reportCount").textContent = `Транзакції · ${transactions.length}`;
-    $("reportTransactions").innerHTML = listHtml(transactions, reportTransactionHtml, '<li class="report-none">Транзакцій ще немає.</li>');
+    $("reportTransactions").innerHTML = reportList(transactions, reportTransactionHtml, "Транзакцій ще немає.");
     // «Відкрити онлайн» — адреса з усіма даними. Посилання на цю ж сторінку з #… Chrome у PDF вважає внутрішнім
     // якорем і викидає, тож адреса має відрізнятися: «?» перед # (порожній запит сайт ігнорує), або без нього,
     // якщо сторінку вже відкрили з «?»

@@ -263,9 +263,15 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
   /* нульові поля — браузер не додає колонтитули (дату, адресу); відступи сторінок дають thead/tfoot таблиці */
   @page { size: A4; margin: 0; }
   :root { background: #fff; }
+  body { margin: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .app { display: none; }
-  .report { display: block; color: #111; font-size: 10pt; }
+  /* Звіт ізольований від загальних правил сайту (шрифт, списки, заголовки, li…): сам .report — з початкових значень,
+     усередині — стандартні стилі браузера, далі діють лише правила report-* (тому вони нижче за ці два). */
+  .report { all: initial; display: block; color: #111; font: 400 10pt/normal system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report * { all: revert; box-sizing: border-box; }
+  .report ul { list-style: none; margin: 0; padding: 0; }
   .report-page { width: 100%; border-collapse: collapse; }
   .report-page td { padding: 0; }
   .report-page > tbody > tr > td { padding: 0 15mm; }

@@ -39,6 +39,15 @@
     return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
   }
 
+  /** Копійки як "8 654.98": два знаки після крапки, тисячі через вузький нерозривний пробіл.
+   *  Спільна основа: сайт і PDF мають кожен свою функцію формату сум, і обидві поки що викликають цю. */
+  function formatMoneySpaced(cents) {
+    const sign = cents < 0 ? "-" : "";
+    const abs = Math.abs(Math.round(cents));
+    const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+$)/g, "\u202f");
+    return `${sign}${whole}.${String(abs % 100).padStart(2, "0")}`;
+  }
+
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
@@ -124,7 +133,7 @@
     else if (!entries.every(([, v]) => isValidAmount(v))) errors.shares = "Частки не можуть бути від’ємними.";
     else if (!isValidAmount(amount)) errors.amount = "Введіть суму.";
     else if (remainingToSplit(amount, shares) !== 0) {
-      errors.shares = `Частки разом (${formatMoney(sumShares(shares))}) мають дорівнювати сумі витрати (${formatMoney(amount)}).`;
+      errors.shares = `Частки разом (${formatMoneySpaced(sumShares(shares))}) мають дорівнювати сумі витрати (${formatMoneySpaced(amount)}).`;
     }
     throwIfAny(errors);
     return { type: "expense", payer, shares: { ...shares }, amount, title: String(title).trim() };
@@ -222,7 +231,7 @@
   }
 
   return {
-    toCents, isValidAmount, sanitizeAmountInput, formatMoney, escapeHtml,
+    toCents, isValidAmount, sanitizeAmountInput, formatMoney, formatMoneySpaced, escapeHtml,
     sumShares, remainingToSplit, splitEvenly, splitRemainder, findManualShares, resolveExpenseAmount,
     normalizeName, validateUserName, validateStart, ValidationError,
     createExpense, createRepayment, applyTransaction, settle, calculate, mergeBudgets, isUserInvolved, matchesFilter,

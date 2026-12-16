@@ -44,6 +44,18 @@ test("formatMoney: формат з двома знаками", () => {
   assert.equal(L.formatMoney(-0), "0.00");
 });
 
+test("formatMoneySpaced: тисячі через вузький пробіл", () => {
+  const nb = "\u202f";
+  assert.equal(L.formatMoneySpaced(0), "0.00");
+  assert.equal(L.formatMoneySpaced(5), "0.05");
+  assert.equal(L.formatMoneySpaced(99999), "999.99");
+  assert.equal(L.formatMoneySpaced(100000), `1${nb}000.00`);
+  assert.equal(L.formatMoneySpaced(865498), `8${nb}654.98`);
+  assert.equal(L.formatMoneySpaced(123456789), `1${nb}234${nb}567.89`);
+  assert.equal(L.formatMoneySpaced(-250000), `-2${nb}500.00`);
+  assert.equal(L.formatMoneySpaced(-0), "0.00");
+});
+
 test("escapeHtml: екранує небезпечні символи", () => {
   assert.equal(L.escapeHtml(`<img src=x onerror="a('b')">&`), "&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;");
 });
