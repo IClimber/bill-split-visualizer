@@ -131,21 +131,23 @@
       </section>
       <!-- Остаточні кроки погашення після всіх транзакцій -->
       <section id="settlement" class="panel" aria-live="polite">
-        <h2>Кроки погашення</h2>
-        <ul id="finalSteps" class="list steps"></ul>
-        <hr class="divider strong">
         <div class="info-head">
-          <h3>Витрачено кожним учасником</h3>
-          <button type="button" class="info-button" aria-label="Як рахується «Витрачено»" aria-expanded="false" aria-controls="spentHelp">
+          <h2>Кроки погашення</h2>
+          <button type="button" class="info-button" aria-label="Чому саме такі кроки" aria-expanded="false" aria-controls="stepsHelp">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>
           </button>
-          <div id="spentHelp" class="info-tip" role="tooltip">
+          <div id="stepsHelp" class="info-tip" role="tooltip">
             <ul>
-              <li>Враховуються частки витрат.</li>
-              <li>Повернення боргу не змінює суму витрат.</li>
+              <li>Кроки зведені до якомога меншої кількості переказів, після яких усі в розрахунку.</li>
+              <li>Тому платити іноді треба тому, хто за вас нічого не оплачував: борги по ланцюжку зводяться в один переказ.
+                Наприклад, ви винні Олені, а Олена — Дмитру: замість двох переказів ви одразу платите Дмитру.</li>
+              <li>Сума, яку кожен віддає чи отримує, від цього не змінюється.</li>
             </ul>
           </div>
         </div>
+        <ul id="finalSteps" class="list steps"></ul>
+        <hr class="divider strong">
+        <h3>Витрачено кожним учасником</h3>
         <ul id="spentList" class="list"></ul>
       </section>
     </div>

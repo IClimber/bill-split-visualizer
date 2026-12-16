@@ -196,8 +196,8 @@ ul { list-style: none; margin: 10px 0 0; padding: 0; }
 /* Значок «i» біля підпису: підказка при наведенні / фокусі з клавіатури, а натисканням (телефон) — aria-expanded */
 .label-info { display: inline-flex; align-items: center; gap: 6px; }
 .label-info .label { margin: 0; }
-.info-head { position: relative; display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
-.info-head h3 { margin: 0; }
+.info-head { position: relative; display: flex; align-items: center; gap: 6px; margin-bottom: 15px; }
+.info-head h2 { margin: 0; }
 .info-button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0;
   border-radius: 50%; background: transparent; color: var(--muted); }
 .info-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
