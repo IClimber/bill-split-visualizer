@@ -560,6 +560,18 @@
     copyTimer = setTimeout(() => { $("copyLink").classList.remove("copied"); $("copyStatus").hidden = true; }, 2000);
   });
 
+  // Значки «i» (.info-button): на телефоні наведення немає — натискання відкриває чи закриває підказку;
+  // натискання деінде або Esc — закриває
+  function closeInfoTips(except = null) {
+    document.querySelectorAll('.info-button[aria-expanded="true"]').forEach(b => { if (b !== except) b.setAttribute("aria-expanded", "false"); });
+  }
+  document.addEventListener("click", e => {
+    const button = e.target.closest(".info-button");
+    closeInfoTips(button);
+    if (button) button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeInfoTips(); });
+
   // Вставили в адресу інше посилання у вже відкритій вкладці — сторінка не перезавантажується, лише змінюється #
   window.addEventListener("hashchange", loadFromLink);
 

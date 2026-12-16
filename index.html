@@ -89,16 +89,27 @@
               <p id="payerError" class="error" hidden></p>
             </div>
             <div class="shares-head">
-              <span id="sharesLabel" class="label">Частки учасників</span>
+              <!-- Значок «i»: підказка при наведенні, на телефоні — натисканням -->
+              <span class="label-info">
+                <span id="sharesLabel" class="label">Частки учасників</span>
+                <button type="button" class="info-button" aria-label="Як працюють частки" aria-expanded="false" aria-controls="sharesHelp">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>
+                </button>
+                <div id="sharesHelp" class="info-tip" role="tooltip">
+                  <ul>
+                    <li>Введена сума ділиться порівну між увімкненими учасниками.</li>
+                    <li>Натисніть на учасника, щоб вимкнути його з витрати; «Усі» — увімкнути чи вимкнути всіх.</li>
+                    <li>Нова витрата запам’ятовує учасників попередньої.</li>
+                    <li>Змінена вручну частка лишається, а решта суми ділиться між іншими.</li>
+                    <li>Або залиште суму порожньою й впишіть частки — сума порахується сама.</li>
+                  </ul>
+                </div>
+              </span>
               <button id="sharesAll" type="button" class="tri" role="checkbox" aria-checked="true">Усі <span id="sharesCount" class="n"></span></button>
             </div>
             <ul id="sharesList" class="share-list" aria-labelledby="sharesLabel" data-field="shares" aria-describedby="sharesError"></ul>
             <p id="sharesError" class="error" hidden></p>
-            <div id="shareTotal" class="muted"></div>
-            <p class="note">Введена сума ділиться порівну між увімкненими учасниками; натисніть на учасника, щоб вимкнути його з витрати
-              («Усі» — увімкнути чи вимкнути всіх). Нова витрата запам’ятовує учасників попередньої.
-              Змінена вручну частка лишається, а решта суми ділиться між іншими.
-              Або залиште суму порожньою й впишіть частки — сума порахується сама.</p>
+            <div id="shareTotal" class="muted share-total"></div>
           </div>
           <div id="repaymentFields" hidden>
             <div class="row">
@@ -123,9 +134,19 @@
         <h2>Кроки погашення</h2>
         <ul id="finalSteps" class="list steps"></ul>
         <hr class="divider strong">
-        <h3>Витрачено кожним учасником</h3>
+        <div class="info-head">
+          <h3>Витрачено кожним учасником</h3>
+          <button type="button" class="info-button" aria-label="Як рахується «Витрачено»" aria-expanded="false" aria-controls="spentHelp">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>
+          </button>
+          <div id="spentHelp" class="info-tip" role="tooltip">
+            <ul>
+              <li>Враховуються частки витрат.</li>
+              <li>Повернення боргу не змінює суму витрат.</li>
+            </ul>
+          </div>
+        </div>
         <ul id="spentList" class="list"></ul>
-        <p class="note">Враховуються частки витрат. Повернення боргу не змінює суму витрат.</p>
       </section>
     </div>
     <section class="panel transactions-panel">
