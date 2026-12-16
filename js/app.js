@@ -205,6 +205,7 @@
   function renderStage() {
     $("setup").hidden = stage !== "setup";
     $("main").hidden = stage !== "main";
+    $("copyLink").hidden = !users.length; // без учасників посилання порожнє
     const startError = L.validateStart(users);
     $("start").disabled = Boolean(startError);
     $("start").textContent = transactions.length ? "Продовжити" : "Почати";
@@ -542,16 +543,21 @@
     }
   }
 
+  // Кнопка-значок у заголовку: після копіювання — зелена галочка й підказка під кнопкою на 2 с
+  let copyTimer = null;
   $("copyLink").addEventListener("click", async () => {
     await linkPacking; // в адресі — уже останні зміни
-    let label = "Скопійовано ✓";
+    let copied = true;
     try {
       await navigator.clipboard.writeText(location.href);
     } catch {
-      label = "Скопіюйте адресу сторінки"; // буфер обміну недоступний (напр. не HTTPS) — адреса й так актуальна
+      copied = false; // буфер обміну недоступний (напр. не HTTPS) — адреса й так актуальна
     }
-    $("copyLink").textContent = label;
-    setTimeout(() => { $("copyLink").textContent = "Копіювати посилання"; }, 2000);
+    $("copyLink").classList.toggle("copied", copied);
+    $("copyStatus").textContent = copied ? "Посилання скопійовано" : "Скопіюйте адресу сторінки";
+    $("copyStatus").hidden = false;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { $("copyLink").classList.remove("copied"); $("copyStatus").hidden = true; }, 2000);
   });
 
   // Вставили в адресу інше посилання у вже відкритій вкладці — сторінка не перезавантажується, лише змінюється #

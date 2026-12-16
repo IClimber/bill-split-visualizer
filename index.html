@@ -19,10 +19,20 @@
       <h1>Bill Split Visualizer</h1>
       <p class="sub">Облік спільних витрат і покроковий розрахунок боргів.</p>
     </div>
-    <div class="theme-switch" role="group" aria-label="Тема оформлення">
-      <button type="button" data-theme-option="system" aria-pressed="true" title="Як у системі">Авто</button>
-      <button type="button" data-theme-option="light" aria-pressed="false">Світла</button>
-      <button type="button" data-theme-option="dark" aria-pressed="false">Темна</button>
+    <!-- Тема й посилання: на телефоні — окремим рядком під підзаголовком, посилання праворуч -->
+    <div class="header-actions">
+      <div class="theme-switch" role="group" aria-label="Тема оформлення">
+        <button type="button" data-theme-option="system" aria-pressed="true" title="Як у системі">Авто</button>
+        <button type="button" data-theme-option="light" aria-pressed="false">Світла</button>
+        <button type="button" data-theme-option="dark" aria-pressed="false">Темна</button>
+      </div>
+      <button id="copyLink" class="share-link" type="button" hidden
+        title="Копіювати посилання: усі дані — в адресі сторінки, надішліть її, і в іншого відкриється те саме"
+        aria-label="Копіювати посилання">
+        <svg class="icon-link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
+        <svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+      <span id="copyStatus" class="copy-status" role="status" hidden></span>
     </div>
   </header>
   <p id="linkError" class="error" role="alert" hidden></p>
@@ -53,7 +63,6 @@
     <section class="panel toolbar">
       <p class="group-summary"><span class="muted">Учасники:</span> <span id="groupMembers"></span></p>
       <div class="toolbar-actions">
-        <button id="copyLink" class="secondary" type="button" title="Усі дані — в адресі сторінки: надішліть її, і в іншого відкриється те саме">Копіювати посилання</button>
         <button id="editUsers" class="edit" type="button">Змінити</button>
         <button id="clearAll" class="danger" type="button">Очистити все</button>
       </div>
