@@ -245,6 +245,8 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
 .share-link .icon-done, .share-link.copied .icon-link { display: none; }
 .share-link.copied .icon-done { display: block; }
 .share-link.copied { color: var(--repayment-text); border-color: var(--repayment-text); }
+/* «PDF» — така сама кнопка, але з підписом, тож ширина за вмістом */
+.pdf-link { width: auto; gap: 5px; padding: 0 10px; font-size: 13px; }
 /* підказка під кнопкою: «Посилання скопійовано» / «Скопіюйте адресу сторінки» */
 .copy-status { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2; white-space: nowrap; padding: 5px 9px; border-radius: 7px;
   background: var(--text); color: var(--surface); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
@@ -253,6 +255,55 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus { outline-co
 .theme-switch { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; }
 .theme-switch button { background: transparent; color: var(--muted); padding: 6px 10px; font-size: 13px; border-radius: 7px; }
 .theme-switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+/* ---------- Звіт для PDF (#report): на екрані схований, під час друку — замість сторінки ----------
+   Стилі свої, не спільні з сайтом (за макетом 6 з design/pdf-designs.html), кольори сталі — звіт завжди світлий. */
+.report { display: none; }
+@media print {
+  /* нульові поля — браузер не додає колонтитули (дату, адресу); відступи сторінок дають thead/tfoot таблиці */
+  @page { size: A4; margin: 0; }
+  :root { background: #fff; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .app { display: none; }
+  .report { display: block; color: #111; font-size: 10pt; }
+  .report-page { width: 100%; border-collapse: collapse; }
+  .report-page td { padding: 0; }
+  .report-page > tbody > tr > td { padding: 0 15mm; }
+  .report-space-top { height: 12mm; }
+  .report-space-bottom { height: 14mm; }
+  /* шапка — від самого краю аркуша: від'ємні відступи прибирають верхній відступ сторінки й бічні поля */
+  .report-band { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: -12mm -15mm 8mm;
+    padding: 12mm 15mm 8mm; background: #2563eb; color: #fff; }
+  .report-band h1 { margin: 0; font-size: 20pt; }
+  .report-open { flex: none; padding: 7px 14px; border-radius: 999px; background: #fff; color: #2563eb; font-size: 10pt;
+    font-weight: 700; text-decoration: none; white-space: nowrap; }
+  /* обидві панелі однакової висоти — по вищій */
+  .report-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
+  /* панель, розірвана між сторінками, на кожній має свою рамку */
+  .report-panel { border: 1px solid #d6e0f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .report-panel h2 { margin: 0 0 8px; font-size: 12pt; }
+  .report-list { margin: 0; }
+  .report-list li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0;
+    border-top: 1px solid #e8eef8; break-inside: avoid; }
+  .report-steps li { font-size: 11pt; }
+  .report-spent li { font-size: 10pt; padding: 3px 0; }
+  .report-spent span { font-weight: 600; }
+  .report-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .report-none { color: #6b7280; }
+  .report-chip { display: inline-block; padding: 1px 7px; border-radius: 6px; margin: 1px 0; background: #eaf0fa; color: #24344d; font-weight: 600; }
+  .report-chip.payer { background: #d3e0fc; }
+  .report-pair { display: inline-block; padding: 1px; border: 1.5px solid #9db4f3; border-radius: 8px; }
+  .report-pair .report-chip { background: transparent; }
+  .report-pair b { color: #2563eb; }
+  .report-transactions li { justify-content: flex-start; align-items: stretch; gap: 10px; }
+  .report-icon { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
+  .report-icon.expense { background: #fff3e8; color: #a34b08; }
+  .report-icon.repayment { background: #eaf7f1; color: #087a55; }
+  .report-tx { flex: 1; }
+  .report-tx-head { display: flex; justify-content: space-between; font-weight: 700; }
+  .report-tx-details { margin-top: 2px; font-size: 8.5pt; }
+}
 
 @media (max-width: 700px) {
   .grid { grid-template-columns: 1fr; }

@@ -206,6 +206,7 @@
     $("setup").hidden = stage !== "setup";
     $("main").hidden = stage !== "main";
     $("copyLink").hidden = !users.length; // без учасників посилання порожнє
+    $("downloadPdf").hidden = stage !== "main"; // звіт — про транзакції й розрахунок
     const startError = L.validateStart(users);
     $("start").disabled = Boolean(startError);
     $("start").textContent = transactions.length ? "Продовжити" : "Почати";
@@ -488,7 +489,7 @@
     const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
     const who = key => budgetChipHtml(members[key] ?? [key]);
     $("finalSteps").innerHTML = listHtml(L.settle(merged),
-      s => `<li><span>${who(s.from)} → ${who(s.to)}</span> <b>${money(s.amount)}</b></li>`,
+      s => `<li><span>${who(s.from)} → ${who(s.to)}</span> <b class="report-num">${reportMoney(s.amount)}</b></li>`,
       '<li class="muted">Ніхто нікому не винен.</li>');
     $("spentList").innerHTML = amountsHtml(spent);
   }
@@ -565,6 +566,51 @@
     $("copyStatus").hidden = false;
     clearTimeout(copyTimer);
     copyTimer = setTimeout(() => { $("copyLink").classList.remove("copied"); $("copyStatus").hidden = true; }, 2000);
+  });
+
+  // ---------- PDF: звіт (#report) друкується замість сторінки, далі «Зберегти як PDF» у вікні друку ----------
+  // Розмітка й стилі звіту — свої (класи report-*), не спільні з сайтом: вигляд PDF міняється окремо від сайту.
+  /** Сума у звіті: тисячі через вузький пробіл — «8 654.98» (на сайті — як у formatMoney). */
+  const reportMoney = cents => {
+    const [whole, fraction] = money(cents).split(".");
+    return `${whole.replace(/\B(?=(\d{3})+$)/g, "\u202f")}.${fraction}`;
+  };
+  const reportName = (id, payer = false, inner = "") =>
+    `<span class="report-chip${payer ? " payer" : ""}">${nameHtml(id)}${inner}</span>`;
+  /** Учасник або спільний бюджет: пара — одна обведена рамка «Юра + Іра». */
+  const reportWho = ids => (ids.length > 1
+    ? `<span class="report-pair">${ids.map(id => reportName(id)).join("<b>+</b>")}</span>` : reportName(ids[0]));
+
+  function reportTransactionHtml(t) {
+    const details = t.type === "repayment"
+      ? `${reportName(t.from, true)} → ${reportName(t.to)}`
+      : `Оплатив ${reportName(t.payer, true)} &nbsp; ${Object.entries(t.shares).map(([id, cents]) => reportName(id, false, ` ${reportMoney(cents)}`)).join(" ")}`;
+    return `<li><span class="report-icon ${t.type}">${t.type === "expense" ? "₴" : "→"}</span>
+      <div class="report-tx"><div class="report-tx-head"><span>${titleHtml(t)}</span><span class="report-num">${reportMoney(t.amount)}</span></div>
+        <div class="report-tx-details">${details}</div></div></li>`;
+  }
+
+  /** Заповнити звіт: кроки погашення, «Витрачено кожним» і всі транзакції (фільтр не враховується). */
+  function renderReport() {
+    const { balance, spent } = L.calculate(transactions);
+    const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
+    $("reportSteps").innerHTML = listHtml(L.settle(merged),
+      s => `<li><span>${reportWho(members[s.from] ?? [s.from])} → ${reportWho(members[s.to] ?? [s.to])}</span><b class="report-num">${reportMoney(s.amount)}</b></li>`,
+      '<li class="report-none">Ніхто нікому не винен.</li>');
+    $("reportSpent").innerHTML = users.map(u => `<li><span>${nameHtml(u.id)}</span><b class="report-num">${reportMoney(spent[u.id] || 0)}</b></li>`).join("");
+    $("reportCount").textContent = `Транзакції · ${transactions.length}`;
+    $("reportTransactions").innerHTML = listHtml(transactions, reportTransactionHtml, '<li class="report-none">Транзакцій ще немає.</li>');
+    // «Відкрити онлайн» — адреса з усіма даними. Посилання на цю ж сторінку з #… Chrome у PDF вважає внутрішнім
+    // якорем і викидає, тож адреса має відрізнятися: «?» перед # (порожній запит сайт ігнорує), або без нього,
+    // якщо сторінку вже відкрили з «?»
+    const base = location.href.split("#")[0];
+    $("reportLink").href = (base.endsWith("?") ? base.slice(0, -1) : `${base}?`) + location.hash;
+  }
+
+  window.addEventListener("beforeprint", renderReport); // і для Ctrl+P
+  $("downloadPdf").addEventListener("click", async () => {
+    await linkPacking; // у «Відкрити онлайн» — уже останні зміни
+    window.print();
   });
 
   // Значки «i» (.info-button): на телефоні наведення немає — натискання відкриває чи закриває підказку;

@@ -58,8 +58,13 @@
     };
 
     apply();
+    // Під час друку Chrome тимчасово каже, що системна тема світла, — у «Авто» сайт мигнув би світлим.
+    // Тож поки друкуємо, системну тему не слухаємо, а після — беремо таку, як є насправді.
+    let printing = false;
+    window.addEventListener("beforeprint", () => { printing = true; });
+    window.addEventListener("afterprint", () => { printing = false; apply(); });
     if (media) {
-      const onChange = () => { if (preference === "system") apply(); };
+      const onChange = () => { if (preference === "system" && !printing) apply(); };
       if (media.addEventListener) media.addEventListener("change", onChange);
       else if (media.addListener) media.addListener(onChange);
     }

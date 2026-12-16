@@ -27,6 +27,11 @@
         <svg class="icon-link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
         <svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       </button>
+      <!-- PDF: вікно друку зі звітом (#report), у ньому «Зберегти як PDF» -->
+      <button id="downloadPdf" class="share-link pdf-link" type="button" hidden
+        title="Скачати PDF: відкриється вікно друку, оберіть «Зберегти як PDF»" aria-label="Скачати PDF">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>PDF
+      </button>
       <div class="theme-switch" role="group" aria-label="Тема оформлення">
         <button type="button" data-theme-option="system" aria-pressed="true" title="Як у системі">Авто</button>
         <button type="button" data-theme-option="light" aria-pressed="false">Світла</button>
@@ -177,5 +182,26 @@
     </section>
   </div>
 </main>
+
+<!-- Звіт для PDF: видно лише під час друку («PDF» у заголовку або Ctrl+P), заповнює renderReport() в app.js.
+     Таблиця — щоб порожні thead/tfoot давали відступ зверху й знизу на кожній сторінці (поля сторінки нульові,
+     тож браузер не додає свої колонтитули з датою й адресою). -->
+<div id="report" class="report">
+  <table class="report-page">
+    <thead><tr><td><div class="report-space-top"></div></td></tr></thead>
+    <tfoot><tr><td><div class="report-space-bottom"></div></td></tr></tfoot>
+    <tbody><tr><td>
+      <div class="report-band">
+        <h1>Bill Split Visualizer</h1>
+        <a id="reportLink" class="report-open" href="./">Відкрити онлайн ↗</a>
+      </div>
+      <div class="report-grid">
+        <section class="report-panel"><h2>Кроки погашення</h2><ul id="reportSteps" class="report-list report-steps"></ul></section>
+        <section class="report-panel"><h2>Витрачено кожним</h2><ul id="reportSpent" class="report-list report-spent"></ul></section>
+      </div>
+      <section class="report-panel"><h2 id="reportCount">Транзакції</h2><ul id="reportTransactions" class="report-list report-transactions"></ul></section>
+    </td></tr></tbody>
+  </table>
+</div>
 </body>
 </html>
