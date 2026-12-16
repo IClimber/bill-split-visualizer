@@ -190,6 +190,13 @@
     return groups.flatMap(settleGroup).sort((a, b) => b.amount - a.amount || cmp(a.from, b.from) || cmp(a.to, b.to));
   }
 
+  /** Кроки для показу: спершу всі перекази першого за списком учасника, потім другого…; кому — теж у порядку
+   *  учасників. Так кожен знаходить себе один раз і бачить усі свої перекази поруч. order — id учасників. */
+  function orderSteps(steps, order) {
+    const place = id => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+    return [...steps].sort((a, b) => place(a.from) - place(b.from) || place(a.to) - place(b.to));
+  }
+
   /** Розбиває учасників на найбільшу кількість груп із нульовою сумою балансів.
    *  best[набір] — скільки таких груп можна виділити з набору (набір — біти номерів учасників). */
   function zeroSumGroups(people) {
@@ -282,6 +289,6 @@
     toCents, isValidAmount, sanitizeAmountInput, formatMoney, formatMoneySpaced, escapeHtml,
     sumShares, remainingToSplit, splitEvenly, splitRemainder, findManualShares, resolveExpenseAmount,
     normalizeName, normalizeGroupName, validateUserName, validateStart, ValidationError,
-    createExpense, createRepayment, applyTransaction, settle, calculate, mergeBudgets, isUserInvolved, matchesFilter,
+    createExpense, createRepayment, applyTransaction, settle, orderSteps, calculate, mergeBudgets, isUserInvolved, matchesFilter,
   };
 });

@@ -513,7 +513,8 @@
     // спільний бюджет: пара рахується як одна людина — «Юра + Іра → Андрій»
     const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
     const who = key => budgetChipHtml(members[key] ?? [key]);
-    $("finalSteps").innerHTML = listHtml(L.settle(merged),
+    // перекази згруповані за тим, хто віддає, у порядку учасників
+    $("finalSteps").innerHTML = listHtml(L.orderSteps(L.settle(merged), users.map(u => u.id)),
       s => `<li><span>${who(s.from)} → ${who(s.to)}</span> <b>${money(s.amount)}</b></li>`,
       '<li class="muted">Ніхто нікому не винен.</li>');
     $("spentList").innerHTML = amountsHtml(spent);
@@ -627,7 +628,7 @@
     $("reportBrand").hidden = !name;
     const { balance, spent } = L.calculate(transactions);
     const { balance: merged, members } = L.mergeBudgets(balance, budgetGroups());
-    $("reportSteps").innerHTML = reportList(L.settle(merged),
+    $("reportSteps").innerHTML = reportList(L.orderSteps(L.settle(merged), users.map(u => u.id)),
       s => `<li><span>${reportWho(members[s.from] ?? [s.from])} → ${reportWho(members[s.to] ?? [s.to])}</span><b class="report-num">${reportMoney(s.amount)}</b></li>`,
       "Ніхто нікому не винен.");
     $("reportSpent").innerHTML = users.map(u => `<li><span>${nameHtml(u.id)}</span><b class="report-num">${reportMoney(spent[u.id] || 0)}</b></li>`).join("");

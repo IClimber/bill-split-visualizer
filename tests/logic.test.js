@@ -338,6 +338,25 @@ test("settle: простий випадок", () => {
   ]);
 });
 
+test("orderSteps: за тим, хто віддає, у порядку учасників; одержувачі теж у порядку учасників", () => {
+  const steps = [
+    { from: "c", to: "a", amount: 900 },
+    { from: "b", to: "d", amount: 800 },
+    { from: "c", to: "d", amount: 100 },
+    { from: "b", to: "a", amount: 50 },
+    { from: "e", to: "a", amount: 10 },
+  ];
+  // учасники в списку: a, b, c, d, e — спершу всі перекази b, потім c, потім e
+  assert.deepEqual(L.orderSteps(steps, ["a", "b", "c", "d", "e"]), [
+    { from: "b", to: "a", amount: 50 },
+    { from: "b", to: "d", amount: 800 },
+    { from: "c", to: "a", amount: 900 },
+    { from: "c", to: "d", amount: 100 },
+    { from: "e", to: "a", amount: 10 },
+  ]);
+  assert.equal(steps[0].from, "c", "вхідний масив не змінюється");
+});
+
 test("settle: нульові баланси — кроків немає", () => {
   assert.deepEqual(L.settle({}), []);
   assert.deepEqual(L.settle({ a: 0, b: 0 }), []);
