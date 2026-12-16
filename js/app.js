@@ -339,7 +339,14 @@
   $("type").addEventListener("change", () => {
     renderType();
     showErrors(TRANSACTION_FIELDS); // помилки іншого типу транзакції вже неактуальні
-    renderShareTotal();
+    // Стала витратою — введена сума ділиться між учасниками (напр. повернення відкрили на редагування:
+    // сума в полі є, а частки ще не рахувались). Ручні частки лишаються.
+    if (isExpense()) {
+      splitEnteredAmount();
+      renderShares();
+    } else {
+      renderShareTotal();
+    }
   });
 
   // Частки — лише чернетка форми: тут не потрібен update(), результат розрахунку лишається актуальним.
