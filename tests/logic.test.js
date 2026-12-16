@@ -343,8 +343,7 @@ test("settle: нульові баланси — кроків немає", () => 
   assert.deepEqual(L.settle({ a: 0, b: 0 }), []);
 });
 
-test("settle: найбільший боржник → найбільшому кредитору (менше переказів)", () => {
-  // В оригінальній версії порядок залежав від порядку додавання і давав 3 перекази.
+test("settle: однакові суми розраховуються напряму (менше переказів)", () => {
   const steps = L.settle({ a: -1000, b: -500, c: 500, d: 1000 });
   assert.deepEqual(steps, [
     { from: "a", to: "d", amount: 1000 },
@@ -360,6 +359,71 @@ test("settle: результат не залежить від порядку д�
   ];
   assert.deepEqual(L.settle({ b: -500, a: -1000, c: 500, d: 1000 }), expected);
   assert.deepEqual(L.settle({ c: 500, d: 1000, b: -500, a: -1000 }), expected);
+});
+
+test("settle: незалежні компанії розраховуються кожна між собою (найкоротший список)", () => {
+  // Готель: Іра заплатила 700.00 за Андрія (600.00) і Петра (100.00); Таксі: Марко заплатив 200.00 за Олю.
+  // Баланси: Іра +700, Марко +200, Андрій −600, Оля −200, Петро −100.
+  // Найбільший боржник → найбільшому кредитору дав би 4 перекази (Оля — і Ірі 100, і Марку 100);
+  // найкоротше — 3: кожна компанія розраховується всередині себе.
+  const { balance } = L.calculate([
+    L.createExpense({ title: "Готель", payer: "ira", amount: 70000, shares: { andriy: 60000, petro: 10000 } }),
+    L.createExpense({ title: "Таксі", payer: "marko", amount: 20000, shares: { olya: 20000 } }),
+  ]);
+  assert.deepEqual(L.settle(balance), [
+    { from: "andriy", to: "ira", amount: 60000 },
+    { from: "olya", to: "marko", amount: 20000 },
+    { from: "petro", to: "ira", amount: 10000 },
+  ]);
+});
+
+test("settle: шукає групи, що гасяться між собою, а не лише пари", () => {
+  // a −300 і b −200 гасяться з c +500; d −400 — з e +150 і f +250 (інших груп із нульовою сумою тут немає).
+  // Шість учасників, дві групи → 6 − 2 = 4 перекази.
+  // Найбільший боржник → найбільшому кредитору дав би 5: d→c 400, a→c 100, a→f 200, b→f 50, b→e 150.
+  assert.deepEqual(L.settle({ a: -300, b: -200, c: 500, d: -400, e: 150, f: 250 }), [
+    { from: "a", to: "c", amount: 300 },
+    { from: "d", to: "f", amount: 250 },
+    { from: "b", to: "c", amount: 200 },
+    { from: "d", to: "e", amount: 150 },
+  ]);
+});
+
+/** Найбільша кількість груп із нульовою сумою, на які можна розбити баланси (перебором, для перевірки). */
+function maxZeroGroups(values) {
+  if (!values.length) return 0;
+  const [first, ...rest] = values;
+  let best = 0;
+  // група з першим учасником — будь-яка підмножина решти, що разом із ним дає 0
+  for (let mask = 0; mask < 1 << rest.length; mask++) {
+    let sum = first;
+    const others = [];
+    rest.forEach((v, i) => { if (mask & (1 << i)) sum += v; else others.push(v); });
+    if (sum === 0) best = Math.max(best, 1 + maxZeroGroups(others));
+  }
+  return best;
+}
+
+test("settle: завжди найменша можлива кількість переказів (перебір на 300 наборах)", () => {
+  let seed = 7;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let run = 0; run < 300; run++) {
+    // малі суми, щоб часто траплялися групи, які гасяться між собою
+    const values = Array.from({ length: 2 + rnd(6) }, () => (rnd(9) - 4) * 100);
+    values.push(-values.reduce((s, v) => s + v, 0));
+    const balance = Object.fromEntries(values.map((v, i) => [`p${i}`, v]));
+    const nonZero = values.filter(v => v !== 0);
+    assert.equal(L.settle(balance).length, nonZero.length - maxZeroGroups(nonZero), JSON.stringify(balance));
+  }
+});
+
+test("settle: багато учасників (понад точний пошук) — усе одно всі розраховані", () => {
+  const balance = {};
+  for (let i = 0; i < 30; i++) balance[`p${String(i).padStart(2, "0")}`] = (i % 2 ? 1 : -1) * (100 + i * 37);
+  balance.p00 -= Object.values(balance).reduce((s, v) => s + v, 0);
+  const after = { ...balance };
+  for (const s of L.settle(balance)) { after[s.from] += s.amount; after[s.to] -= s.amount; }
+  assert.ok(Object.values(after).every(v => v === 0));
 });
 
 test("рандомізовано: інваріанти розрахунку на 500 випадкових наборах", () => {

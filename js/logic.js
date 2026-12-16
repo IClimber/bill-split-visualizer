@@ -174,14 +174,57 @@
     return next;
   }
 
+  // Точний пошук груп — для стількох учасників із ненульовим балансом (2^n варіантів); більше — жадібно.
+  const EXACT_SETTLE_LIMIT = 18;
+  const byAmountDesc = (a, b) => b.amount - a.amount || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
   /**
-   * Мінімізує кількість переказів жадібно: найбільший боржник платить найбільшому кредитору.
-   * Повертає масив кроків { from, to, amount } (amount у копійках).
+   * Найкоротший список переказів, після яких усі розраховані: { from, to, amount } (amount у копійках),
+   * від більшої суми до меншої. Найменше переказів — коли учасників розбито на якомога більше груп, у яких
+   * борги й переплати гасяться між собою: кожна група з k людей розраховується k − 1 переказом.
    */
   function settle(balance) {
-    const byAmountDesc = (a, b) => b.amount - a.amount || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    const debtors = Object.entries(balance).filter(([, v]) => v < 0).map(([id, v]) => ({ id, amount: -v })).sort(byAmountDesc);
-    const creditors = Object.entries(balance).filter(([, v]) => v > 0).map(([id, v]) => ({ id, amount: v })).sort(byAmountDesc);
+    const people = Object.entries(balance).filter(([, v]) => v !== 0).map(([id, amount]) => ({ id, amount })).sort(byAmountDesc);
+    const groups = people.length <= EXACT_SETTLE_LIMIT ? zeroSumGroups(people) : [people];
+    const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+    return groups.flatMap(settleGroup).sort((a, b) => b.amount - a.amount || cmp(a.from, b.from) || cmp(a.to, b.to));
+  }
+
+  /** Розбиває учасників на найбільшу кількість груп із нульовою сумою балансів.
+   *  best[набір] — скільки таких груп можна виділити з набору (набір — біти номерів учасників). */
+  function zeroSumGroups(people) {
+    const n = people.length, size = 1 << n;
+    const sum = new Float64Array(size), best = new Int8Array(size);
+    for (let set = 1; set < size; set++) {
+      const low = 31 - Math.clz32(set & -set);
+      sum[set] = sum[set ^ (1 << low)] + people[low].amount;
+      let most = 0;
+      for (let i = 0; i < n; i++) if (set & (1 << i) && best[set ^ (1 << i)] > most) most = best[set ^ (1 << i)];
+      best[set] = most + (sum[set] === 0 ? 1 : 0);
+    }
+    // Відновлюємо порядок учасників, у якому кожен набір із нульовою сумою — кінець чергової групи
+    const order = [];
+    for (let set = size - 1; set; ) {
+      const closes = sum[set] === 0 ? 1 : 0;
+      let i = 0;
+      while (!(set & (1 << i)) || best[set ^ (1 << i)] + closes !== best[set]) i++;
+      order.unshift(people[i]);
+      set ^= 1 << i;
+    }
+    const groups = [];
+    let group = [], total = 0;
+    for (const p of order) {
+      group.push(p); total += p.amount;
+      if (total === 0) { groups.push(group); group = []; }
+    }
+    return groups;
+  }
+
+  /** Розрахунок усередині групи: найбільший боржник платить найбільшому кредитору.
+   *  Група не ділиться на менші з нульовою сумою, тож переказів — на один менше, ніж людей. */
+  function settleGroup(group) {
+    const debtors = group.filter(p => p.amount < 0).map(p => ({ id: p.id, amount: -p.amount })).sort(byAmountDesc);
+    const creditors = group.filter(p => p.amount > 0).map(p => ({ ...p })).sort(byAmountDesc);
     const steps = [];
     let i = 0, j = 0;
     while (i < debtors.length && j < creditors.length) {
